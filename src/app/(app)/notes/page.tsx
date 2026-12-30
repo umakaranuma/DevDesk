@@ -1,6 +1,7 @@
 "use client";
-import { CalendarCheck, ChevronLeft, ChevronRight, NotebookPen, Search, Star } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, NotebookPen, Search, Star } from "lucide-react";
 import { useEffect, useState } from "react";
+import { DayPicker, LeaveBadge } from "@/components/day-picker";
 import { NoteComposer, NoteItem, sortNotes } from "@/components/notes";
 import { useSession } from "@/components/session";
 import { Button, Card, CardHeader, cx, EmptyState, Input, Loadable, PageHeader } from "@/components/ui/kit";
@@ -69,7 +70,10 @@ export default function NotesPage() {
                 <h2 className="mr-auto text-lg font-semibold">
                   {relativeDate(date, today)} <span className="text-sm font-normal text-subtle">{formatLongDate(date)}</span>
                 </h2>
-                <Input type="date" value={date} onChange={(e) => e.target.value && open(e.target.value)} aria-label="Choose date" className="!h-9 !w-40" />
+                <LeaveBadge date={date} />
+                <DayPicker value={date} onChange={open}>
+                  <Button size="sm"><CalendarDays className="size-4" /> Pick date</Button>
+                </DayPicker>
                 {date !== today && <Button size="sm" variant="soft" onClick={() => open(today)}>Today</Button>}
               </div>
 

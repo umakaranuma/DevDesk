@@ -118,6 +118,10 @@ installed somewhere unusual), applies every migration and checks access rules, s
 history. It never touches your Supabase project. It uses a small stand-in for Supabase Auth, so
 it does not replace a trial on the real project.
 
+## Holidays and leave days
+
+Calendars mark Sri Lankan public holidays and the non-working days set in Settings. They are labels only; work can be added on any date. The holiday dates for 2026 and 2027 are listed in `src/lib/holidays.ts`. Add each new year's gazetted list there.
+
 ## Changing the database
 
 Migrations in `supabase/migrations` are numbered. After your database has been set up, never

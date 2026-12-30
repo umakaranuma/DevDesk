@@ -3,6 +3,7 @@
  * user's time zone; event timestamps are stored in UTC and converted only at the edges.
  */
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { HOLIDAYS } from "./holidays";
 
 export const DEFAULT_TZ = "Asia/Colombo";
 
@@ -33,7 +34,7 @@ export function weekday(date: string): number {
 export function nextWorkingDay(date: string, workingDays: number[]): string {
   if (workingDays.length === 0) return addDays(date, 1);
   let next = addDays(date, 1);
-  for (let i = 0; i < 7 && !workingDays.includes(weekday(next)); i++) next = addDays(next, 1);
+  for (let i = 0; i < 14 && (!workingDays.includes(weekday(next)) || HOLIDAYS[next]); i++) next = addDays(next, 1);
   return next;
 }
 
@@ -136,4 +137,22 @@ export function formatMinutes(min: number | null | undefined): string {
 
 export function isOverdue(due: string | null, status: string, today: string): boolean {
   return !!due && due < today && status !== "completed" && status !== "cancelled";
+}
+
+type Dated = { status: string; schedule_date: string | null; completed_at: string | null; created_at: string };
+
+/** The calendar files a task under the date chosen for it; one with no date, under the day it was finished. */
+export function calendarDay(task: Pick<Dated, "schedule_date" | "completed_at">, tz: string): string | null {
+  return task.schedule_date ?? (task.completed_at ? localDateOf(task.completed_at, tz) : null);
+}
+
+/** The chosen date of a task that was typed in after that day had passed, else null. */
+export function lateEntryDay(task: Pick<Dated, "schedule_date" | "created_at">, tz: string): string | null {
+  return task.schedule_date && localDateOf(task.created_at, tz) > task.schedule_date ? task.schedule_date : null;
+}
+
+/** Typed in late and stamped as finished when it was typed or ticked, not on its own day. */
+export function doneOnWrongDay(task: Dated, tz: string): boolean {
+  if (task.status !== "completed" || !task.completed_at || !lateEntryDay(task, tz)) return false;
+  return localDateOf(task.completed_at, tz) >= localDateOf(task.created_at, tz);
 }

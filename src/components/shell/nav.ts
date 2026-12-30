@@ -1,5 +1,5 @@
 import {
-  BarChart3, BookOpen, CalendarRange, CircleAlert, ClipboardList, FileText, FolderKanban, Inbox, LayoutDashboard,
+  BarChart3, BookOpen, CalendarDays, CalendarRange, CircleAlert, ClipboardList, FileText, FolderKanban, Inbox, LayoutDashboard,
   ListTodo, Rocket, Settings, ShieldCheck, StickyNote, Sun, type LucideIcon,
 } from "lucide-react";
 
@@ -16,6 +16,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/today", label: "My Day", icon: Sun },
       { href: "/notes", label: "Daily notes", icon: StickyNote },
+      { href: "/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/upcoming", label: "Upcoming", icon: CalendarRange },
       { href: "/inbox", label: "Inbox", icon: Inbox },
       { href: "/tasks", label: "All tasks", icon: ListTodo },

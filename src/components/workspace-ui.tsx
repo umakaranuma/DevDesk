@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { addDays, completionInstant, localDateOf, relativeDate } from "@/lib/dates";
+import { addDays, completionInstant, lateEntryDay, localDateOf, relativeDate } from "@/lib/dates";
 import { useDbUpdateNeeded, useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import type { Priority, Task, TaskStatus, TaskType, Visibility } from "@/lib/types";
@@ -123,7 +123,9 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
         return;
       }
       const patch: Partial<Task> = { status };
-      if (status === "completed" && completedOn && completedOn < today) patch.completed_at = completionInstant(completedOn, tz);
+      // A task typed in after its day was finished then, not at the moment it is ticked.
+      const doneDay = completedOn ?? (updateNeeded ? null : lateEntryDay(task, tz));
+      if (status === "completed" && doneDay && doneDay < today) patch.completed_at = completionInstant(doneDay, tz);
       if (status === "blocked") {
         const answer = await ask({
           title: "What is blocking this?",
@@ -161,7 +163,7 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
       }
       const result = await write(supabase().from("tasks").update(patch).eq("id", task.id), status === "completed" ? undefined : "Status updated");
       if (result.ok && status === "completed") {
-        const day = patch.completed_at ? completedOn! : today;
+        const day = patch.completed_at ? doneDay! : today;
         toast.success(`${task.ref} done · ${relativeDate(day, today)}`, {
           action: { label: "Change date", onClick: () => setCompletionDate([task]) },
         });

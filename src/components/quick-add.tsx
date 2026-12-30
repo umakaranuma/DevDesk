@@ -6,6 +6,7 @@ import { PRIORITIES, PRIORITY_META, TYPE_LABEL, TYPES } from "@/lib/constants";
 import { addDays, completionInstant, nextWorkingDay, relativeDate } from "@/lib/dates";
 import { friendlyError, useDbUpdateNeeded, useModules, useMyProjects, useRefresh } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
+import { LeaveBadge } from "./day-picker";
 import { useSession } from "./session";
 import { Button, cx, Field, Input, Segmented, Select, Textarea } from "./ui/kit";
 import { Modal } from "./ui/overlay";
@@ -148,6 +149,7 @@ function QuickAddForm({ defaults, onClose }: { defaults: QuickAddDefaults; onClo
               <Chip active={doneOn === today} onClick={() => setDoneOn(today)}>Today</Chip>
               <Chip active={doneOn === addDays(today, -1)} onClick={() => setDoneOn(addDays(today, -1))}>Yesterday</Chip>
               <Input type="date" value={doneOn} max={today} onChange={(e) => setDoneOn(e.target.value)} aria-label="Completion date" className="!h-8 !w-40" />
+              {doneOn && <LeaveBadge date={doneOn} />}
             </div>
           </div>
         ) : (
@@ -160,6 +162,7 @@ function QuickAddForm({ defaults, onClose }: { defaults: QuickAddDefaults; onClo
                 </Chip>
               ))}
               <Input type="date" value={form.schedule_date} onChange={set("schedule_date")} aria-label="Scheduled date" className="!h-8 !w-40" />
+              {form.schedule_date && <LeaveBadge date={form.schedule_date} />}
             </div>
           </div>
         )}

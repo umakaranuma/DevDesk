@@ -6,6 +6,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { DayPicker, LeaveBadge } from "@/components/day-picker";
 import { NoteComposer, NoteItem, sortNotes } from "@/components/notes";
 import { useSession } from "@/components/session";
 import { PriorityBadge, sortByPriority, TaskRowItem } from "@/components/tasks/task-bits";
@@ -124,12 +125,14 @@ export default function TodayPage() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{date === today ? "My Day" : relativeDate(date, today)}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1 text-muted">
               <button type="button" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))} className="rounded-md p-1 hover:bg-surface-2 hover:text-ink"><ChevronLeft className="size-4" /></button>
-              <label className="relative cursor-pointer whitespace-nowrap rounded-md px-1.5 text-sm font-medium hover:bg-surface-2">
-                <span className="sm:hidden">{formatDate(date, { weekday: "short", day: "numeric", month: "short" })}</span>
-                <span className="hidden sm:inline">{formatLongDate(date)}</span>
-                <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Choose date" />
-              </label>
+              <DayPicker value={date} onChange={setDate}>
+                <button type="button" aria-label="Choose date" className="whitespace-nowrap rounded-md px-1.5 text-sm font-medium hover:bg-surface-2 hover:text-ink">
+                  <span className="sm:hidden">{formatDate(date, { weekday: "short", day: "numeric", month: "short" })}</span>
+                  <span className="hidden sm:inline">{formatLongDate(date)}</span>
+                </button>
+              </DayPicker>
               <button type="button" aria-label="Next day" onClick={() => setDate(addDays(date, 1))} className="rounded-md p-1 hover:bg-surface-2 hover:text-ink"><ChevronRight className="size-4" /></button>
+              <span className="ml-1"><LeaveBadge date={date} /></span>
               {date !== today && <button type="button" onClick={() => setDate(today)} className="ml-2 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">Back to today</button>}
               {plan.data?.review_status === "reviewed" && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success"><CheckCircle2 className="size-3" /> Reviewed</span>}
             </div>

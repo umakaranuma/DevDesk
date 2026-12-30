@@ -9,6 +9,7 @@ import { useUI } from "@/components/workspace-ui";
 import { isOpen } from "@/lib/constants";
 import { addDays, formatDate, nextWorkingDay, weekRange } from "@/lib/dates";
 import { useTasks } from "@/lib/data";
+import { dayOff } from "@/lib/holidays";
 import type { TaskRow } from "@/lib/types";
 
 export default function UpcomingPage() {
@@ -23,12 +24,16 @@ export default function UpcomingPage() {
   const tomorrow = addDays(today, 1);
   const next = nextWorkingDay(today, workspace.working_days);
   const weekEnd = weekRange(today, workspace.week_start).end;
+  const off = (date: string) => {
+    const leave = dayOff(date, workspace.working_days);
+    return leave ? ` · ${leave.label}` : "";
+  };
   const dated = (test: (d: string) => boolean) =>
     sortByPriority(open.filter((t) => t.schedule_date && test(t.schedule_date))).sort((a, b) => a.schedule_date!.localeCompare(b.schedule_date!));
 
   const groups: { title: string; items: TaskRow[]; warn?: boolean }[] = [
     { title: "Overdue or carried over", items: sortByPriority(open.filter((t) => (t.schedule_date && t.schedule_date < today) || (t.due_date && t.due_date < today && !(t.schedule_date && t.schedule_date >= today)))), warn: true },
-    { title: `Tomorrow · ${formatDate(tomorrow)}`, items: dated((d) => d === tomorrow) },
+    { title: `Tomorrow · ${formatDate(tomorrow)}${off(tomorrow)}`, items: dated((d) => d === tomorrow) },
     ...(next !== tomorrow ? [{ title: `Next working day · ${formatDate(next)}`, items: dated((d) => d === next) }] : []),
     { title: "Later this week", items: dated((d) => d > tomorrow && d <= weekEnd && d !== next) },
     { title: "Later", items: dated((d) => d > weekEnd && d !== next && d !== tomorrow) },

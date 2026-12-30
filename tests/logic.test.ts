@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addDays, completionInstant, eventTime, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
+import { addDays, calendarDay, completionInstant, doneOnWrongDay, lateEntryDay, eventTime, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
 import { checkFile, matchesSignature } from "../src/lib/files";
+import { dayOff, HOLIDAYS } from "../src/lib/holidays";
 import { buildReport, renderReport, statusAt, type ReportInput } from "../src/lib/reports";
 import type { Activity, Task } from "../src/lib/types";
 
@@ -59,6 +60,47 @@ const report = (tasks: Task[], events: Activity[], extra: Partial<ReportInput> =
     type: "daily", start: "2026-12-30", end: "2026-12-30", tz: TZ, userId: "me", projectId: null,
     tasks, events, timeEntries: [], plan: null, ...extra,
   });
+
+describe("leave days", () => {
+  const weekdays = [1, 2, 3, 4, 5];
+
+  it("names Sundays and Sri Lankan holidays, and leaves working days alone", () => {
+    expect(dayOff("2027-01-03", weekdays)).toEqual({ label: "Sunday", holiday: false });
+    expect(dayOff("2027-01-22", weekdays)).toEqual({ label: "Duruthu Poya", holiday: true });
+    expect(dayOff("2027-01-04", weekdays)).toBeNull();
+    expect(dayOff("2027-01-02", [1, 2, 3, 4, 5, 6])).toBeNull();
+  });
+
+  it("skips holidays when suggesting the next working day", () => {
+    // 13 and 14 April are the New Year holidays.
+    expect(nextWorkingDay("2027-04-12", weekdays)).toBe("2027-04-15");
+  });
+
+  it("holds 25 dates for each loaded year", () => {
+    for (const year of ["2026", "2027"]) {
+      expect(Object.keys(HOLIDAYS).filter((d) => d.startsWith(year) && addDays(d, 0) === d)).toHaveLength(25);
+    }
+  });
+});
+
+describe("tasks added for an earlier date", () => {
+  const tz = "Asia/Colombo";
+  const late = { status: "completed", schedule_date: "2026-12-28", created_at: "2026-12-30T04:00:00.000Z", completed_at: "2026-12-30T05:00:00.000Z" };
+
+  it("files a task under the date chosen for it, whenever it was ticked", () => {
+    expect(calendarDay(late, tz)).toBe("2026-12-28");
+    expect(calendarDay({ schedule_date: null, completed_at: late.completed_at }, tz)).toBe("2026-12-30");
+  });
+
+  it("spots done dates that were stamped when the task was typed in", () => {
+    expect(doneOnWrongDay(late, tz)).toBe(true);
+    // Already corrected to its own day.
+    expect(doneOnWrongDay({ ...late, completed_at: "2026-12-28T11:30:00.000Z" }, tz)).toBe(false);
+    // Planned in advance and finished late is genuine, not a mistake.
+    expect(doneOnWrongDay({ ...late, created_at: "2026-12-27T04:00:00.000Z" }, tz)).toBe(false);
+    expect(lateEntryDay(late, tz)).toBe("2026-12-28");
+  });
+});
 
 describe("work recorded after the day it was done", () => {
   const now = new Date("2026-12-30T06:00:00.000Z");
