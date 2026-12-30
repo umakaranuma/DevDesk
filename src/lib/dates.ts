@@ -79,8 +79,31 @@ export function fromLocalInput(value: string, tz: string): string {
   return fromZonedTime(value, tz).toISOString();
 }
 
-export function formatDate(date: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(parse(date));
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+];
+
+export interface DateParts {
+  weekday?: "short" | "long";
+  day?: "numeric";
+  month?: "short" | "long";
+  year?: "numeric";
+}
+
+/**
+ * Built by hand, not with Intl: the server and each browser ship different locale data
+ * ("Wed 30 Dec" or "Wed, 30 Dec"), and that difference breaks hydration.
+ */
+export function formatDate(date: string, parts: DateParts = { day: "numeric", month: "short" }): string {
+  const d = parse(date);
+  const name = (full: string, style: "short" | "long") => (style === "short" ? full.slice(0, 3) : full);
+  return [
+    parts.weekday && name(WEEKDAYS[d.getUTCDay()], parts.weekday),
+    parts.day && d.getUTCDate(),
+    parts.month && name(MONTHS[d.getUTCMonth()], parts.month),
+    parts.year && d.getUTCFullYear(),
+  ].filter(Boolean).join(" ");
 }
 
 export function formatLongDate(date: string): string {

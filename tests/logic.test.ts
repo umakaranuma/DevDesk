@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
+import { addDays, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
 import { checkFile, matchesSignature } from "../src/lib/files";
 import { buildReport, renderReport, statusAt, type ReportInput } from "../src/lib/reports";
 import type { Activity, Task } from "../src/lib/types";
@@ -15,6 +15,12 @@ describe("dates", () => {
       from: "2026-12-29T18:30:00.000Z",
       to: "2026-12-30T18:30:00.000Z",
     });
+  });
+  it("formats dates the same on every machine", () => {
+    expect(formatDate("2026-12-30", { weekday: "short", day: "numeric", month: "short" })).toBe("Wed 30 Dec");
+    expect(formatDate("2026-09-05")).toBe("5 Sep");
+    expect(formatDate("2026-12-01", { month: "long", year: "numeric" })).toBe("December 2026");
+    expect(formatLongDate("2026-12-30")).toBe("Wednesday 30 December");
   });
   it("skips non-working days", () => {
     // 1 January 2027 is a Friday.

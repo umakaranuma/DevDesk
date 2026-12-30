@@ -1,7 +1,7 @@
 "use client";
 import { KeyRound, LogOut, Monitor, Moon, ShieldCheck, SlidersHorizontal, Sun, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/password-input";
 import { useSession } from "@/components/session";
@@ -11,7 +11,6 @@ import { useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const ZONES = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
 
 export default function SettingsPage() {
   const { role, isAdmin } = useSession();
@@ -92,7 +91,10 @@ function Preferences() {
   const [zone, setZone] = useState(tz);
   const [hours, setHours] = useState(String(capacity / 60));
   const [busy, setBusy] = useState(false);
-  const zones = ZONES.includes(zone) ? ZONES : [zone, ...ZONES];
+  // Filled in after loading: the server's time zone list differs from the browser's.
+  const [all, setAll] = useState<string[]>([]);
+  useEffect(() => setAll(Intl.supportedValuesOf("timeZone")), []);
+  const zones = all.includes(zone) ? all : [zone, ...all];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
