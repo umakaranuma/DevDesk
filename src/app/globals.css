@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Indigo / slate tokens from the specification (section 11). */
+:root {
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --ink: #0f172a;
+  --muted: #475569;
+  --subtle: #64748b;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --on-primary: #ffffff;
+  --primary-soft: #eef2ff;
+  --line: #e2e8f0;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #92400e;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -16px rgb(15 23 42 / 0.12);
+  --shadow-pop: 0 24px 60px -20px rgb(15 23 42 / 0.35);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0b1120;
+  --surface: #151e2e;
+  --surface-2: #1c273b;
+  --ink: #f8fafc;
+  --muted: #a8b5c8;
+  --subtle: #94a3b8;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --on-primary: #0b1120;
+  --primary-soft: #232a4d;
+  --line: #2b3a52;
+  --success: #86efac;
+  --success-soft: #12331f;
+  --warning: #fcd34d;
+  --warning-soft: #3a2a0a;
+  --danger: #fca5a5;
+  --danger-soft: #3d1518;
+  --info: #93c5fd;
+  --info-soft: #13284d;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-line: var(--line);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-rise: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  }
+  @keyframes slide-in {
+    from { transform: translateX(32px); opacity: 0; }
+  }
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  button:not(:disabled), [role="button"], select, label[for] { cursor: pointer; }
+  ::placeholder { color: var(--subtle); opacity: 0.8; }
+}
+
+@layer utilities {
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+}
+
+/* Rendered Markdown */
+.prose-devdesk { line-height: 1.7; font-size: 0.925rem; overflow-wrap: anywhere; }
+.prose-devdesk h1 { font-size: 1.5rem; font-weight: 700; margin: 1.2em 0 0.5em; }
+.prose-devdesk h2 { font-size: 1.2rem; font-weight: 700; margin: 1.2em 0 0.5em; }
+.prose-devdesk h3 { font-size: 1.05rem; font-weight: 600; margin: 1em 0 0.4em; }
+.prose-devdesk :is(p, ul, ol, pre, table, blockquote) { margin: 0.7em 0; }
+.prose-devdesk ul { list-style: disc; padding-left: 1.3em; }
+.prose-devdesk ol { list-style: decimal; padding-left: 1.3em; }
+.prose-devdesk a { color: var(--primary); text-decoration: underline; }
+.prose-devdesk code { background: var(--surface-2); border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.85em; }
+.prose-devdesk pre { background: var(--surface-2); border-radius: 10px; padding: 0.9em 1em; overflow-x: auto; }
+.prose-devdesk pre code { padding: 0; background: none; }
+.prose-devdesk blockquote { border-left: 3px solid var(--primary); padding-left: 0.9em; color: var(--muted); }
+.prose-devdesk table { border-collapse: collapse; display: block; overflow-x: auto; }
+.prose-devdesk :is(th, td) { border: 1px solid var(--line); padding: 0.35em 0.7em; text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A print copy is rendered as a direct child of <body>; on paper it replaces the app. */
+.print-area { display: none; }
+
+@media print {
+  :root, .dark {
+    --canvas: #fff; --surface: #fff; --surface-2: #f4f4f5; --ink: #000; --muted: #333; --line: #ccc; --primary: #000;
+  }
+  body:has(> .print-area) > *:not(.print-area) { display: none !important; }
+  .print-area { display: block; }
+  .no-print { display: none !important; }
+}

@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { addDays, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
+import { checkFile, matchesSignature } from "../src/lib/files";
+import { buildReport, renderReport, statusAt, type ReportInput } from "../src/lib/reports";
+import type { Activity, Task } from "../src/lib/types";
+
+const TZ = "Asia/Colombo";
+
+describe("dates", () => {
+  it("uses the workspace date, not the UTC date", () => {
+    expect(todayIn(TZ, new Date("2026-12-30T20:00:00Z"))).toBe("2026-12-31");
+  });
+  it("bounds a local day in UTC", () => {
+    expect(utcRange("2026-12-30", "2026-12-30", TZ)).toEqual({
+      from: "2026-12-29T18:30:00.000Z",
+      to: "2026-12-30T18:30:00.000Z",
+    });
+  });
+  it("skips non-working days", () => {
+    // 1 January 2027 is a Friday.
+    expect(nextWorkingDay("2027-01-01", [1, 2, 3, 4, 5])).toBe("2027-01-04");
+    expect(nextWorkingDay("2027-01-01", [0, 1, 2, 3, 4, 5, 6])).toBe("2027-01-02");
+  });
+  it("respects the configured week start and month length", () => {
+    expect(weekRange("2026-12-30", 1)).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekRange("2026-12-30", 0)).toEqual({ start: "2026-12-27", end: "2027-01-02" });
+    expect(monthRange("2028-02-10")).toEqual({ start: "2028-02-01", end: "2028-02-29" });
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+  it("marks overdue only for open work", () => {
+    expect(isOverdue("2026-12-29", "planned", "2026-12-30")).toBe(true);
+    expect(isOverdue("2026-12-29", "completed", "2026-12-30")).toBe(false);
+    expect(isOverdue("2026-12-30", "planned", "2026-12-30")).toBe(false);
+  });
+});
+
+const task = (id: string, extra: Partial<Task> = {}): Task =>
+  ({
+    id, ref: `DEV-${id}`, title: `Task ${id}`, type: "feature", status: "planned", owner_user_id: "me",
+    assignee_id: null, project_id: null, created_at: "2026-12-01T00:00:00.000Z", archived_at: null,
+    estimate_min: 60, blocked_reason: null, ...extra,
+  }) as Task;
+
+const event = (taskId: string, type: string, at: string, after?: string, before?: string): Activity =>
+  ({
+    id: `${taskId}-${type}-${at}`, actor_id: "me", task_id: taskId, project_id: null, event_type: type,
+    occurred_at: at, after_data: after ? { status: after } : null, before_data: before ? { status: before } : null,
+    title: `${type} ${taskId}`, source: "system", archived_at: null,
+  }) as Activity;
+
+const report = (tasks: Task[], events: Activity[], extra: Partial<ReportInput> = {}) =>
+  buildReport({
+    type: "daily", start: "2026-12-30", end: "2026-12-30", tz: TZ, userId: "me", projectId: null,
+    tasks, events, timeEntries: [], plan: null, ...extra,
+  });
+
+describe("reports", () => {
+  it("counts each completed task once", () => {
+    const snapshot = report(
+      [task("1", { status: "completed" })],
+      [
+        event("1", "task.completed", "2026-12-30T04:00:00.000Z", "completed"),
+        event("1", "task.reopened", "2026-12-30T05:00:00.000Z", "in_progress"),
+        event("1", "task.completed", "2026-12-30T06:00:00.000Z", "completed"),
+      ],
+    );
+    expect(snapshot.completed.map((c) => c.id)).toEqual(["1"]);
+    expect(snapshot.reopened.map((c) => c.id)).toEqual(["1"]);
+    expect(snapshot.estimatedMinutes).toBe(60);
+  });
+
+  it("does not report a reopened task as delivered", () => {
+    const snapshot = report(
+      [task("1", { status: "in_progress" })],
+      [
+        event("1", "task.completed", "2026-12-30T04:00:00.000Z", "completed"),
+        event("1", "task.reopened", "2026-12-30T05:00:00.000Z", "in_progress"),
+      ],
+    );
+    expect(snapshot.completed).toEqual([]);
+    expect(snapshot.inProgress.map((c) => c.id)).toEqual(["1"]);
+  });
+
+  it("uses local day boundaries", () => {
+    const snapshot = report(
+      [task("1", { status: "completed" }), task("2", { status: "completed" })],
+      [
+        event("1", "task.completed", "2026-12-29T19:00:00.000Z", "completed"), // 00:30 local on the 30th
+        event("2", "task.completed", "2026-12-30T19:00:00.000Z", "completed"), // 00:30 local on the 31st
+      ],
+    );
+    expect(snapshot.completed.map((c) => c.id)).toEqual(["1"]);
+  });
+
+  it("shows status as it was at the cutoff, not as it is now", () => {
+    const current = task("1", { status: "completed" });
+    const events = [
+      event("1", "task.created", "2026-12-20T04:00:00.000Z", "planned"),
+      event("1", "task.blocked", "2026-12-30T04:00:00.000Z", "blocked", "planned"),
+      event("1", "task.completed", "2027-01-02T04:00:00.000Z", "completed", "blocked"),
+    ];
+    expect(statusAt(current, events, "2026-12-30T18:30:00.000Z")).toBe("blocked");
+    expect(report([current], events).blocked.map((b) => b.id)).toEqual(["1"]);
+  });
+
+  it("never invents time or deployments", () => {
+    const snapshot = report([task("1")], []);
+    expect(snapshot.trackedMinutes).toBe(0);
+    expect(renderReport(snapshot)).toContain("No deployments recorded.");
+    expect(renderReport(snapshot)).not.toContain("## Time");
+  });
+
+  it("omits references from the management version", () => {
+    const snapshot = report(
+      [task("7", { status: "completed" })],
+      [event("7", "task.completed", "2026-12-30T04:00:00.000Z", "completed")],
+    );
+    expect(renderReport(snapshot)).toContain("DEV-7 Task 7");
+    expect(renderReport(snapshot, { management: true })).not.toContain("DEV-7");
+  });
+});
+
+describe("upload policy", () => {
+  it("rejects executables, secrets, oversize and mismatched files", () => {
+    expect(checkFile("run.exe", 10, "application/octet-stream").ok).toBe(false);
+    expect(checkFile(".env.production", 10, "text/plain").ok).toBe(false);
+    expect(checkFile("release.jks", 10, "").ok).toBe(false);
+    expect(checkFile("a.pdf", 26 * 1024 * 1024, "application/pdf").ok).toBe(false);
+    expect(checkFile("a.pdf", 10, "image/png").ok).toBe(false);
+    expect(checkFile("../a.pdf", 10, "application/pdf").ok).toBe(false);
+    expect(checkFile("notes.md", 10, "").ok).toBe(true);
+  });
+  it("checks file signatures", () => {
+    expect(matchesSignature("application/pdf", new TextEncoder().encode("%PDF-1.7"))).toBe(true);
+    expect(matchesSignature("image/png", new TextEncoder().encode("MZ binary"))).toBe(false);
+    expect(matchesSignature("text/plain", new Uint8Array([0x4d, 0x5a, 0x90]))).toBe(false);
+  });
+});

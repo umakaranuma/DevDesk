@@ -1,0 +1,106 @@
+/**
+ * Calendar rules. A "date" here is always a local calendar date string (YYYY-MM-DD) in the
+ * user's time zone; event timestamps are stored in UTC and converted only at the edges.
+ */
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+
+export const DEFAULT_TZ = "Asia/Colombo";
+
+export function todayIn(tz: string, now: Date = new Date()): string {
+  return formatInTimeZone(now, tz, "yyyy-MM-dd");
+}
+
+/** Noon UTC keeps calendar arithmetic clear of daylight-saving edges. */
+function parse(date: string): Date {
+  return new Date(`${date}T12:00:00Z`);
+}
+
+function iso(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function addDays(date: string, days: number): string {
+  const d = parse(date);
+  d.setUTCDate(d.getUTCDate() + days);
+  return iso(d);
+}
+
+/** 0 = Sunday … 6 = Saturday */
+export function weekday(date: string): number {
+  return parse(date).getUTCDay();
+}
+
+export function nextWorkingDay(date: string, workingDays: number[]): string {
+  if (workingDays.length === 0) return addDays(date, 1);
+  let next = addDays(date, 1);
+  for (let i = 0; i < 7 && !workingDays.includes(weekday(next)); i++) next = addDays(next, 1);
+  return next;
+}
+
+export function weekRange(date: string, weekStart: number): { start: string; end: string } {
+  const back = (weekday(date) - weekStart + 7) % 7;
+  const start = addDays(date, -back);
+  return { start, end: addDays(start, 6) };
+}
+
+export function monthRange(date: string): { start: string; end: string } {
+  const d = parse(date);
+  const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1, 12));
+  const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12));
+  return { start: iso(start), end: iso(end) };
+}
+
+export function addMonths(date: string, months: number): string {
+  const d = parse(date);
+  return iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1, 12)));
+}
+
+/** UTC instants bounding the local dates start..end inclusive. `to` is exclusive. */
+export function utcRange(start: string, end: string, tz: string): { from: string; to: string } {
+  return {
+    from: fromZonedTime(`${start}T00:00:00`, tz).toISOString(),
+    to: fromZonedTime(`${addDays(end, 1)}T00:00:00`, tz).toISOString(),
+  };
+}
+
+export function localDateOf(timestamp: string, tz: string): string {
+  return formatInTimeZone(new Date(timestamp), tz, "yyyy-MM-dd");
+}
+
+export function localTime(timestamp: string, tz: string): string {
+  return formatInTimeZone(new Date(timestamp), tz, "HH:mm");
+}
+
+export function toLocalInput(timestamp: string | Date, tz: string): string {
+  return formatInTimeZone(new Date(timestamp), tz, "yyyy-MM-dd'T'HH:mm");
+}
+
+export function fromLocalInput(value: string, tz: string): string {
+  return fromZonedTime(value, tz).toISOString();
+}
+
+export function formatDate(date: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(parse(date));
+}
+
+export function formatLongDate(date: string): string {
+  return formatDate(date, { weekday: "long", day: "numeric", month: "long" });
+}
+
+export function relativeDate(date: string, today: string): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, 1)) return "Tomorrow";
+  if (date === addDays(today, -1)) return "Yesterday";
+  return formatDate(date, date.slice(0, 4) === today.slice(0, 4) ? undefined : { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function formatMinutes(min: number | null | undefined): string {
+  if (!min) return "0m";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ");
+}
+
+export function isOverdue(due: string | null, status: string, today: string): boolean {
+  return !!due && due < today && status !== "completed" && status !== "cancelled";
+}
