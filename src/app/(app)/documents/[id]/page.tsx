@@ -143,7 +143,7 @@ export default function DocumentPage() {
                   {versions.map((v) => (
                     <li key={v.id}>
                       <button type="button" onClick={() => setViewing(v.id === current?.id ? null : v.version_no)} className={cx("w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-2", shown?.id === v.id && "bg-primary-soft")}>
-                        <span className="font-bold">v{v.version_no}</span>
+                        <span className="font-semibold">v{v.version_no}</span>
                         <span className="ml-2 text-xs text-subtle">{relativeDate(localDateOf(v.created_at, tz), today)} {localTime(v.created_at, tz)}</span>
                         {(v.change_note || v.file) && <span className="block truncate text-xs text-muted">{v.change_note || v.file?.original_name}</span>}
                       </button>
@@ -189,7 +189,7 @@ function FilePreview({ file }: { file: { id: string; original_name: string; mime
     <div className="p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{file.original_name}</p>
+          <p className="truncate font-semibold">{file.original_name}</p>
           <p className="text-xs text-subtle">{file.mime_type} · {formatBytes(file.bytes)}</p>
         </div>
         {storageReady && inline && <a href={`${url}?inline=1`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}><ExternalLink className="size-4" /> Open preview</a>}

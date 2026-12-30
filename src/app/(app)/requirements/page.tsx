@@ -57,7 +57,7 @@ function Requirements() {
             <div className="scrollbar-thin overflow-x-auto p-2">
               <table className="w-full min-w-[680px] text-sm">
                 <thead>
-                  <tr className="text-left text-xs font-bold uppercase tracking-wide text-subtle">
+                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-subtle">
                     <th className="px-3 py-2">Request</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Stage</th>
                     <th className="px-3 py-2">Revision</th><th className="px-3 py-2">Target</th><th className="px-3 py-2">Tasks</th>
                   </tr>
@@ -93,7 +93,7 @@ function Requirements() {
         open={!!selected}
         onClose={() => open(null)}
         title={selected?.title ?? "Requirement"}
-        header={selected && <span className="flex items-center gap-2"><span className="font-mono text-xs font-bold text-subtle">{selected.ref}</span><Badge tone={STAGE_META[selected.stage].tone}>{STAGE_META[selected.stage].label}</Badge></span>}
+        header={selected && <span className="flex items-center gap-2"><span className="font-mono text-xs font-semibold text-subtle">{selected.ref}</span><Badge tone={STAGE_META[selected.stage].tone}>{STAGE_META[selected.stage].label}</Badge></span>}
       >
         {selected && <Detail key={selected.id} requirement={selected} />}
       </Drawer>
@@ -206,7 +206,7 @@ function Detail({ requirement: r }: { requirement: Row }) {
   return (
     <div className="space-y-5 p-5">
       <div>
-        <h2 className="text-xl font-bold">{r.title}</h2>
+        <h2 className="text-xl font-semibold">{r.title}</h2>
         <p className="mt-1 text-sm text-subtle">
           {r.requested_by || "Requester not recorded"}{r.source && ` · ${r.source}`} · received {formatDate(r.received_date)}
           {r.project_id && ` · ${visible.find((p) => p.id === r.project_id)?.name ?? "Project"}`}
@@ -229,7 +229,7 @@ function Detail({ requirement: r }: { requirement: Row }) {
       {current && (
         <section className="rounded-xl border border-line p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-bold">Current scope · v{current.version_no}</h3>
+            <h3 className="text-sm font-semibold">Current scope · v{current.version_no}</h3>
             {canEdit && <Button size="sm" variant="soft" onClick={() => setRevising(true)}>Record a change</Button>}
           </div>
           <p className="whitespace-pre-wrap text-sm">{current.description || <span className="text-subtle">No description.</span>}</p>
@@ -242,7 +242,7 @@ function Detail({ requirement: r }: { requirement: Row }) {
       )}
 
       <section>
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><Link2 className="size-4 text-primary" /> Linked tasks</h3>
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Link2 className="size-4 text-primary" /> Linked tasks</h3>
         <ul className="space-y-1.5">
           {linked.map((t) => (
             <li key={t.id} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2">
@@ -264,7 +264,7 @@ function Detail({ requirement: r }: { requirement: Row }) {
       </section>
 
       <section>
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><FileText className="size-4 text-primary" /> Documents</h3>
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><FileText className="size-4 text-primary" /> Documents</h3>
         <ul className="space-y-1">
           {documents.data?.filter((d) => docIds.has(d.id)).map((d) => <li key={d.id}><Link href={`/documents/${d.id}`} className="text-sm font-semibold text-primary">{d.title}</Link></li>)}
         </ul>
@@ -277,11 +277,11 @@ function Detail({ requirement: r }: { requirement: Row }) {
       </section>
 
       <section>
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><GitCommitVertical className="size-4 text-primary" /> Change history</h3>
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><GitCommitVertical className="size-4 text-primary" /> Change history</h3>
         <ol className="space-y-3">
           {versions.map((v) => (
             <li key={v.version_no} className={cx("rounded-xl border p-3", v.version_no === r.current_revision ? "border-primary/40" : "border-line")}>
-              <p className="flex items-center justify-between text-sm font-bold">
+              <p className="flex items-center justify-between text-sm font-semibold">
                 <span>{v.change_reason || "Original scope"}</span>
                 <Badge tone={v.version_no === r.current_revision ? "primary" : "neutral"}>v{v.version_no}</Badge>
               </p>

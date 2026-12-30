@@ -215,6 +215,71 @@ select t.ok((select count(*) = 0 from public.profiles where email = 'owner@test.
 select t.denied(format($$insert into public.tasks (workspace_id, title) values (%L, 'x')$$, :'ws'), 'cannot write into another workspace');
 reset role;
 
+-- Work recorded after the day it was done --------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select ((now() at time zone 'Asia/Colombo')::date) as today \gset
+select ((now() at time zone 'Asia/Colombo')::date - 3) as past \gset
+select (((now() at time zone 'Asia/Colombo')::date - 3 + time '17:00') at time zone 'Asia/Colombo') as past_at \gset
+select set_config('t.today', :'today', false), set_config('t.past', :'past', false), set_config('t.past_at', :'past_at', false);
+
+-- Added as already done
+insert into public.tasks (id, workspace_id, title, status, schedule_date, completed_at)
+  values ('20000000-0000-0000-0000-000000000001', :'ws', 'Done three days ago', 'completed', :'past', :'past_at');
+select t.ok((select completed_at = current_setting('t.past_at')::timestamptz from public.tasks
+  where id = '20000000-0000-0000-0000-000000000001'), 'a past completion date is kept');
+select t.ok((select count(*) = 2 from public.activity_logs where task_id = '20000000-0000-0000-0000-000000000001'
+  and event_type in ('task.created', 'task.completed')
+  and (occurred_at at time zone 'Asia/Colombo')::date = current_setting('t.past')::date
+  and (after_data ->> 'backdated')::boolean), 'past work is filed in the journal on the day it was done');
+
+-- Scheduled for today, then marked as done on an earlier day
+insert into public.tasks (id, workspace_id, title, schedule_date)
+  values ('20000000-0000-0000-0000-000000000002', :'ws', 'Planned today, done earlier', :'today');
+update public.tasks set status = 'completed', completed_at = :'past_at' where id = '20000000-0000-0000-0000-000000000002';
+select t.ok((select schedule_date = current_setting('t.past')::date from public.tasks
+  where id = '20000000-0000-0000-0000-000000000002'), 'the task leaves today when it was done earlier');
+select t.ok((select count(*) = 1 from public.daily_plan_tasks dpt join public.daily_plans dp on dp.id = dpt.daily_plan_id
+  where dpt.task_id = '20000000-0000-0000-0000-000000000002' and dpt.removed_at is null
+  and dp.plan_date = current_setting('t.past')::date), 'its plan entry moves to that day');
+select t.ok((select count(*) = 0 from public.activity_logs where task_id = '20000000-0000-0000-0000-000000000002'
+  and event_type = 'task.rescheduled'), 'that move is not reported as a reschedule');
+select t.ok((select count(*) = 0 from public.activity_logs where task_id = '20000000-0000-0000-0000-000000000002'
+  and (occurred_at at time zone 'Asia/Colombo')::date = current_setting('t.today')::date), 'nothing is left in today''s journal');
+
+-- Completed normally today, then corrected
+insert into public.tasks (id, workspace_id, title, schedule_date)
+  values ('20000000-0000-0000-0000-000000000003', :'ws', 'Ticked off too late', :'today');
+update public.tasks set status = 'completed' where id = '20000000-0000-0000-0000-000000000003';
+select t.ok((select completed_at > now() - interval '1 minute' from public.tasks
+  where id = '20000000-0000-0000-0000-000000000003'), 'completing without a date means now');
+update public.tasks set completed_at = :'past_at' where id = '20000000-0000-0000-0000-000000000003';
+select t.ok((select count(*) = 1 from public.activity_logs where task_id = '20000000-0000-0000-0000-000000000003'
+  and event_type = 'task.completed' and occurred_at = current_setting('t.past_at')::timestamptz), 'correcting the date moves the single completion entry');
+select t.ok((select schedule_date = current_setting('t.past')::date from public.tasks
+  where id = '20000000-0000-0000-0000-000000000003'), 'correcting the date also moves the day');
+update public.tasks set title = 'Ticked off too late (renamed)' where id = '20000000-0000-0000-0000-000000000003';
+select t.ok((select completed_at = current_setting('t.past_at')::timestamptz from public.tasks
+  where id = '20000000-0000-0000-0000-000000000003'), 'other edits keep the completion date');
+select t.denied($$update public.tasks set completed_at = now() + interval '2 days' where id = '20000000-0000-0000-0000-000000000003'$$,
+  'work cannot be completed in the future');
+update public.tasks set status = 'planned' where id = '20000000-0000-0000-0000-000000000003';
+select t.ok((select completed_at is null from public.tasks where id = '20000000-0000-0000-0000-000000000003'), 'reopening clears the date');
+
+-- Day notes are personal ------------------------------------------------------
+insert into public.day_notes (id, workspace_id, note_date, body, important, project_id)
+  values ('30000000-0000-0000-0000-000000000001', :'ws', :'today', 'Rotate the API key on Friday', true, :'project');
+select t.ok((select count(*) = 1 from public.day_notes), 'a member can keep a note for a day');
+select t.denied(format($$insert into public.day_notes (workspace_id, user_id, note_date, body)
+  values (%L, '00000000-0000-0000-0000-00000000000b', current_date, 'x')$$, :'ws'), 'cannot write a note as someone else');
+select t.denied($$delete from public.day_notes$$, 'notes are archived, not deleted');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select t.ok((select count(*) = 0 from public.day_notes), 'other members cannot read my notes');
+select t.ok((select t.affected($$update public.day_notes set body = 'changed'$$) = 0), 'other members cannot edit my notes');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
+select t.ok((select count(*) = 0 from public.day_notes), 'another workspace sees no notes');
+reset role;
+
 -- Anonymous --------------------------------------------------------------
 set role anon;
 select t.denied($$select * from public.tasks$$, 'anonymous has no table access');

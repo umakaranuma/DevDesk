@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
+import { addDays, completionInstant, eventTime, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
 import { checkFile, matchesSignature } from "../src/lib/files";
 import { buildReport, renderReport, statusAt, type ReportInput } from "../src/lib/reports";
 import type { Activity, Task } from "../src/lib/types";
@@ -59,6 +59,27 @@ const report = (tasks: Task[], events: Activity[], extra: Partial<ReportInput> =
     type: "daily", start: "2026-12-30", end: "2026-12-30", tz: TZ, userId: "me", projectId: null,
     tasks, events, timeEntries: [], plan: null, ...extra,
   });
+
+describe("work recorded after the day it was done", () => {
+  const now = new Date("2026-12-30T06:00:00.000Z");
+
+  it("files today as now and an earlier day at the end of that day", () => {
+    expect(completionInstant("2026-12-30", TZ, now)).toBe(now.toISOString());
+    expect(completionInstant("2026-12-28", TZ, now)).toBe("2026-12-28T11:30:00.000Z"); // 17:00 local
+  });
+
+  it("does not invent a clock time for it", () => {
+    expect(eventTime({ occurred_at: "2026-12-28T11:30:00.000Z", after_data: { backdated: true } }, TZ)).toBe("—");
+    expect(eventTime({ occurred_at: "2026-12-28T11:30:00.000Z", after_data: null }, TZ)).toBe("17:00");
+  });
+
+  it("appears in that day's report and not in today's", () => {
+    const old = task("1", { status: "completed", completed_at: "2026-12-28T11:30:00.000Z", created_at: "2026-12-30T04:00:00.000Z" });
+    const events = [event("1", "task.completed", "2026-12-28T11:30:00.000Z", "completed")];
+    expect(report([old], events, { start: "2026-12-28", end: "2026-12-28" }).completed.map((c) => c.id)).toEqual(["1"]);
+    expect(report([old], events).completed).toEqual([]);
+  });
+});
 
 describe("reports", () => {
   it("counts each completed task once", () => {

@@ -3,10 +3,12 @@ import { ChevronDown, LogOut, Menu as MenuIcon, Monitor, Moon, Pause, Plus, Sear
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { isOpen, projectColor } from "@/lib/constants";
 import { formatDate } from "@/lib/dates";
-import { useRunningTimer, useTasks, useWrite } from "@/lib/data";
+import { useDbUpdateNeeded, useMyProjects, useRunningTimer, useTasks, useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import { ActivityModal } from "../activity-modal";
+import { DbUpdateNotice } from "../db-update";
 import { QuickAdd } from "../quick-add";
 import { useSession } from "../session";
 import { TaskDrawer } from "../tasks/task-drawer";
@@ -20,8 +22,8 @@ import { NAV_GROUPS } from "./nav";
 export function Logo() {
   return (
     <Link href="/today" className="flex items-center gap-2.5">
-      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-extrabold text-white shadow-lg shadow-indigo-500/30">D</span>
-      <span className="text-lg font-extrabold tracking-tight">DevDesk</span>
+      <span className="grid size-9 place-items-center rounded-xl bg-primary text-base font-bold text-on-primary">D</span>
+      <span className="text-lg font-bold tracking-tight">DevDesk</span>
     </Link>
   );
 }
@@ -31,6 +33,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { isAdmin } = useSession();
   const tasks = useTasks();
   const inbox = tasks.data?.filter((t) => t.status === "inbox").length ?? 0;
+  const projects = useMyProjects().visible.filter((p) => p.status !== "archived");
   const [closed, setClosed] = useState<string[]>([]);
 
   return (
@@ -41,7 +44,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             type="button"
             onClick={() => setClosed((c) => (c.includes(group.label) ? c.filter((g) => g !== group.label) : [...c, group.label]))}
             aria-expanded={!closed.includes(group.label)}
-            className="flex w-full items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-subtle hover:text-ink"
+            className="flex w-full items-center justify-between px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-subtle hover:text-ink"
           >
             {group.label}
             <ChevronDown className={cx("size-3 transition", closed.includes(group.label) && "-rotate-90")} />
@@ -49,7 +52,8 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           {!closed.includes(group.label) && (
             <ul className="mt-1 space-y-0.5">
               {group.items.filter((i) => !i.adminOnly || isAdmin).map((item) => {
-                const active = pathname.startsWith(item.href === "/admin/users" ? "/admin" : item.href);
+                const active =
+                  item.href === "/projects" ? pathname === "/projects" : pathname.startsWith(item.href === "/admin/users" ? "/admin" : item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -65,12 +69,34 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                       <item.icon className="size-[18px]" aria-hidden />
                       {item.label}
                       {item.href === "/inbox" && inbox > 0 && (
-                        <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{inbox}</span>
+                        <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary">{inbox}</span>
                       )}
                     </Link>
                   </li>
                 );
               })}
+              {group.label === "Projects" &&
+                projects.map((p) => {
+                  const active = pathname === `/projects/${p.id}`;
+                  const open = tasks.data?.filter((t) => t.project_id === p.id && isOpen(t.status)).length ?? 0;
+                  return (
+                    <li key={p.id}>
+                      <Link
+                        href={`/projects/${p.id}`}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={cx(
+                          "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition",
+                          active ? "bg-primary-soft font-medium text-primary" : "text-muted hover:bg-surface-2 hover:text-ink",
+                        )}
+                      >
+                        <span className="mx-1 size-2.5 shrink-0 rounded-[4px]" style={{ background: projectColor(p.color) }} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                        {open > 0 && <span className="text-xs tabular-nums text-subtle" aria-label={`${open} open tasks`}>{open}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
             </ul>
           )}
         </div>
@@ -85,7 +111,7 @@ function UserCard() {
     <Link href="/settings" className="flex items-center gap-3 rounded-xl border border-line p-2.5 transition hover:bg-surface-2">
       <Avatar name={profile.display_name} size={36} />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold">{profile.display_name}</span>
+        <span className="block truncate text-sm font-semibold">{profile.display_name}</span>
         <span className="block truncate text-xs capitalize text-subtle">{role} · {workspace.name}</span>
       </span>
     </Link>
@@ -107,7 +133,7 @@ function TimerChip() {
   const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
   return (
     <div className="flex items-center gap-1 rounded-full bg-success-soft py-1 pl-3 pr-1 text-success">
-      <button type="button" onClick={() => running.data?.task_id && openTask(running.data.task_id)} className="flex items-center gap-2 text-xs font-bold tabular-nums">
+      <button type="button" onClick={() => running.data?.task_id && openTask(running.data.task_id)} className="flex items-center gap-2 text-xs font-semibold tabular-nums">
         <span className="size-2 animate-pulse rounded-full bg-success" />
         <span className="hidden md:inline">{running.data.task?.ref}</span>
         {clock}
@@ -166,6 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { today, profile } = useSession();
   const { openQuickAdd } = useUI();
   const pathname = usePathname();
+  const updateNeeded = useDbUpdateNeeded();
   const [mobileNav, setMobileNav] = useState(false);
   const [palette, setPalette] = useState(false);
 
@@ -228,13 +255,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-[1400px] px-3 py-5 pb-24 sm:px-6 sm:py-7">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-[1400px] px-3 py-5 pb-24 sm:px-6 sm:py-7">
+        {updateNeeded && <DbUpdateNotice />}
+        {children}
+      </main>
 
       <button
         type="button"
         onClick={quickAdd}
         aria-label="Quick add"
-        className="no-print fixed bottom-5 right-5 z-30 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xl shadow-indigo-500/40 sm:hidden"
+        className="no-print fixed bottom-5 right-5 z-30 grid size-14 place-items-center rounded-2xl bg-primary text-on-primary shadow-pop sm:hidden"
       >
         <Plus className="size-7" />
       </button>

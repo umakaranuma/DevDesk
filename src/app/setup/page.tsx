@@ -20,7 +20,7 @@ export default async function SetupPage() {
       <ol className="space-y-4">
         {steps.map((step, i) => (
           <li key={i} className="flex gap-3 text-sm">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary">{i + 1}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary">{i + 1}</span>
             <div className="min-w-0 flex-1">{step}</div>
           </li>
         ))}

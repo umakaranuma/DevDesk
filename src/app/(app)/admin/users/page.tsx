@@ -137,7 +137,7 @@ function UsersAdmin() {
           <div className="scrollbar-thin overflow-x-auto px-2 pb-2">
             <table className="w-full min-w-[620px] text-sm">
               <thead>
-                <tr className="text-left text-xs font-bold uppercase tracking-wide text-subtle">
+                <tr className="text-left text-xs font-semibold uppercase tracking-wide text-subtle">
                   <th className="px-3 py-2">Member</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2">Last active</th><th className="px-3 py-2"><span className="sr-only">Actions</span></th>
                 </tr>

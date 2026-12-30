@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useSession } from "@/components/session";
 import { supabase } from "./supabase/client";
 import type {
-  Activity, DailyPlan, DocumentRecord, DocumentVersion, Invitation, Member, Milestone, Project, ProjectMember,
+  Activity, DailyPlan, DayNote, DocumentRecord, DocumentVersion, Invitation, Member, Milestone, Project, ProjectMember,
   ProjectModule, Publication, Release, Report, Requirement, RequirementVersion, Subtask, TaskNote, TaskRow, TimeEntry,
 } from "./types";
 
@@ -249,6 +249,41 @@ export function useRunningTimer() {
         supabase().from("time_entries").select("*, task:tasks(ref, title)").eq("user_id", userId).is("end_at", null).maybeSingle(),
       ),
   });
+}
+
+/** My day notes, newest day first. */
+export function useDayNotes() {
+  const { workspace, userId } = useSession();
+  return useQuery({
+    queryKey: ["day-notes"],
+    queryFn: () =>
+      fetchAll<DayNote>((from, to) =>
+        supabase()
+          .from("day_notes")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .eq("user_id", userId)
+          .is("archived_at", null)
+          .order("note_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+  });
+}
+
+/** True while the database still needs supabase/migrations/0006, so the app can say so. */
+export function useDbUpdateNeeded() {
+  return (
+    useQuery({
+      queryKey: ["db-update"],
+      staleTime: 5 * 60_000,
+      queryFn: async () => {
+        const { error } = await supabase().from("day_notes").select("id").limit(1);
+        return error?.code === "PGRST205" || error?.code === "42P01";
+      },
+    }).data === true
+  );
 }
 
 export function useRequirements() {

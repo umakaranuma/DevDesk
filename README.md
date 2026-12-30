@@ -121,8 +121,13 @@ it does not replace a trial on the real project.
 ## Changing the database
 
 Migrations in `supabase/migrations` are numbered. After your database has been set up, never
-edit an applied file: add the next number (`0006_…sql`), run `npm run test:db`, then run only the
+edit an applied file: add the next number (`0007_…sql`), run `npm run test:db`, then run only the
 new file in the SQL Editor. `npm run db:setup-sql` regenerates `setup.sql` for fresh projects.
+
+**Already set up before 30 December 2026?** Run
+[`supabase/migrations/0006_work_dates_and_day_notes.sql`](supabase/migrations/0006_work_dates_and_day_notes.sql)
+once in the SQL Editor. It adds past completion dates and daily notes and changes no existing data.
+The app shows a reminder until it has been run.
 
 ## Deploying
 

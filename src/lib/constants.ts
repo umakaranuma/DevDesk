@@ -75,7 +75,14 @@ export const MANUAL_ACTIVITY_TYPES: Record<string, string> = {
   "manual.deployment": "Deployment (outside DevDesk)",
 };
 
-export const PROJECT_COLORS = ["#4F46E5", "#0EA5E9", "#10B981", "#F59E0B", "#EF4444", "#A855F7", "#EC4899", "#64748B"];
+export const PROJECT_COLORS = ["#3F8F84", "#5B84B1", "#6E9B6B", "#B58E52", "#B9736A", "#8C7FB0", "#AD7590", "#6C7F85"];
+
+/** Projects saved with the earlier, brighter palette are shown with its calmer counterpart. */
+const OLD_COLORS: Record<string, string> = {
+  "#4F46E5": "#3F8F84", "#0EA5E9": "#5B84B1", "#10B981": "#6E9B6B", "#F59E0B": "#B58E52",
+  "#EF4444": "#B9736A", "#A855F7": "#8C7FB0", "#EC4899": "#AD7590", "#64748B": "#6C7F85",
+};
+export const projectColor = (color: string) => OLD_COLORS[color.toUpperCase()] ?? color;
 
 export const OPEN_STATUSES: TaskStatus[] = ["inbox", "backlog", "planned", "in_progress", "testing", "blocked", "on_hold"];
 export const isOpen = (status: TaskStatus) => status !== "completed" && status !== "cancelled";

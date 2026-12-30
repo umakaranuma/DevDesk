@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSession } from "@/components/session";
 import { Avatar, Badge, Card, CardHeader, cx, EmptyState, Loadable, PageHeader, Select } from "@/components/ui/kit";
 import { useAsk } from "@/components/ui/overlay";
+import { projectColor } from "@/lib/constants";
 import { useGrants, useMembers, useProjects, useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import type { Member, Project } from "@/lib/types";
@@ -59,7 +60,7 @@ function Access() {
                     onClick={() => setSelected(p.id)}
                     className={cx("flex w-56 items-center gap-2.5 rounded-xl border bg-surface p-3 text-left lg:w-full", p.id === project.id ? "border-primary ring-2 ring-primary/15" : "border-line hover:bg-surface-2")}
                   >
-                    <span className="size-3 rounded-full" style={{ background: p.color }} />
+                    <span className="size-3 rounded-full" style={{ background: projectColor(p.color) }} />
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
                     <span className="text-xs text-subtle">{(grants.data ?? []).filter((g) => g.project_id === p.id).length}</span>
                   </button>

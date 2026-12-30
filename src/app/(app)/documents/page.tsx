@@ -55,10 +55,10 @@ function Documents() {
           {counts.map(({ c, n }) => (
             <li key={c}>
               <button type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? "" : c)} className="w-full text-left">
-                <Card className={cx("flex items-center gap-3 p-3 transition hover:-translate-y-0.5", category === c && "!border-primary bg-primary-soft")}>
+                <Card className={cx("flex items-center gap-3 p-3 transition", category === c && "!border-primary bg-primary-soft")}>
                   <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary"><FolderOpen className="size-5" /></span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold">{CATEGORY_LABEL[c]}</span>
+                    <span className="block truncate text-sm font-semibold">{CATEGORY_LABEL[c]}</span>
                     <span className="text-xs text-subtle">{n} document{n > 1 ? "s" : ""}</span>
                   </span>
                 </Card>

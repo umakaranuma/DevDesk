@@ -20,7 +20,11 @@ export function Workspace({ session, children }: { session: SessionData; childre
           </WorkspaceUIProvider>
         </AskProvider>
       </SessionProvider>
-      <Toaster position="bottom-right" richColors closeButton />
+      <Toaster
+        position="bottom-right"
+        closeButton
+        toastOptions={{ style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--line)" } }}
+      />
     </QueryClientProvider>
   );
 }

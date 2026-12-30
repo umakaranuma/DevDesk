@@ -5,7 +5,7 @@ import { useSession } from "@/components/session";
 import { TaskRowItem } from "@/components/tasks/task-bits";
 import { Badge, buttonClass, Card, CardHeader, cx, EmptyState, Loadable, PageHeader, ProgressBar, StatCard } from "@/components/ui/kit";
 import { useUI } from "@/components/workspace-ui";
-import { isOpen } from "@/lib/constants";
+import { isOpen, projectColor } from "@/lib/constants";
 import { formatDate, localDateOf, localTime, relativeDate } from "@/lib/dates";
 import { useMilestones, useMyProjects, useRecentActivity, useReleases, useTasks } from "@/lib/data";
 
@@ -57,11 +57,11 @@ export default function OverviewPage() {
                 return (
                   <li key={p.id}>
                     <div className="mb-1.5 flex items-center gap-2">
-                      <span className="size-2.5 rounded-full" style={{ background: p.color }} />
-                      <Link href={`/projects/${p.id}`} className="min-w-0 flex-1 truncate text-sm font-bold hover:text-primary">{p.name}</Link>
+                      <span className="size-2.5 rounded-full" style={{ background: projectColor(p.color) }} />
+                      <Link href={`/projects/${p.id}`} className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-primary">{p.name}</Link>
                       <span className="text-xs font-semibold text-subtle">{done} of {items.length} tasks</span>
                     </div>
-                    <ProgressBar value={items.length ? done / items.length : 0} color={p.color} />
+                    <ProgressBar value={items.length ? done / items.length : 0} color={projectColor(p.color)} />
                     <p className="mt-1.5 text-xs text-subtle">
                       Last production deployment:{" "}
                       {last ? (

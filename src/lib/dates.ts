@@ -79,7 +79,17 @@ export function fromLocalInput(value: string, tz: string): string {
   return fromZonedTime(value, tz).toISOString();
 }
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** When to file finished work: today means now; an earlier day means the end of that working day. */
+export function completionInstant(date: string, tz: string, now: Date = new Date()): string {
+  return date >= todayIn(tz, now) ? now.toISOString() : fromLocalInput(`${date}T17:00`, tz);
+}
+
+/** The time shown in histories. Work recorded after the fact has no real clock time. */
+export function eventTime(event: { occurred_at: string; after_data: Record<string, unknown> | null }, tz: string): string {
+  return event.after_data?.backdated ? "—" : localTime(event.occurred_at, tz);
+}
+
+const WEEKDAYS =["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = [
   "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
 ];

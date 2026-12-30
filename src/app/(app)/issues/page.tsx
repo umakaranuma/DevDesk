@@ -52,7 +52,7 @@ export default function IssuesPage() {
               <li key={t.id}>
                 <Card className={cx("flex h-full flex-col p-4", t.followup_date && t.followup_date <= today && "border-danger/40")}>
                   <button type="button" onClick={() => openTask(t.id)} className="text-left">
-                    <p className="font-bold">{t.title}</p>
+                    <p className="font-semibold">{t.title}</p>
                     <TaskMeta task={{ ...t, blocked_reason: null }} />
                   </button>
                   <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">{t.blocked_reason}</p>
@@ -82,7 +82,7 @@ function IssueTable({ issues }: { issues: TaskRow[] }) {
       <div className="scrollbar-thin overflow-x-auto p-2">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="text-left text-xs font-bold uppercase tracking-wide text-subtle">
+            <tr className="text-left text-xs font-semibold uppercase tracking-wide text-subtle">
               <th className="px-3 py-2">Issue</th><th className="px-3 py-2">Severity</th><th className="px-3 py-2">Priority</th>
               <th className="px-3 py-2">Status</th><th className="px-3 py-2">Follow-up</th>
             </tr>

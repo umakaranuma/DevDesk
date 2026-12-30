@@ -183,6 +183,19 @@ export interface DailyPlan {
   entries: (PlanEntry & { removed_at: string | null })[];
 }
 
+export interface DayNote {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  note_date: string;
+  body: string;
+  important: boolean;
+  project_id: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Requirement {
   id: string;
   workspace_id: string;

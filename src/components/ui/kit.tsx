@@ -25,7 +25,7 @@ const VARIANTS: Record<Variant, string> = {
 
 export function buttonClass(variant: Variant = "secondary", size: "sm" | "md" | "icon" = "md") {
   return cx(
-    "inline-flex select-none items-center justify-center gap-2 rounded-lg font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
     size === "sm" && "h-8 px-3 text-[13px]",
     size === "md" && "h-10 px-4 text-sm",
     size === "icon" && "size-9 shrink-0",
@@ -113,7 +113,7 @@ export function CardHeader({ title, icon: Icon, action, count }: {
   return (
     <header className="flex min-h-13 items-center gap-2.5 px-4 pt-3 pb-1 sm:px-5">
       {Icon && <Icon className="size-[18px] text-primary" aria-hidden />}
-      <h2 className="text-[15px] font-bold tracking-tight">{title}</h2>
+      <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
       {count !== undefined && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted">{count}</span>}
       <div className="ml-auto flex items-center gap-1.5">{action}</div>
     </header>
@@ -124,11 +124,11 @@ export function StatCard({ label, value, hint, icon: Icon, tone = "primary" }: {
   label: string; value: ReactNode; hint?: string; icon: LucideIcon; tone?: Tone;
 }) {
   return (
-    <Card className="group relative overflow-hidden p-4 transition hover:-translate-y-0.5">
+    <Card className="p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-medium text-subtle">{label}</p>
-          <p className="mt-1 text-[28px] font-bold leading-none tracking-tight tabular-nums">{value}</p>
+          <p className="mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums">{value}</p>
         </div>
         <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", TONES[tone])}>
           <Icon className="size-5" aria-hidden />
@@ -148,30 +148,11 @@ export function ProgressBar({ value, color }: { value: number; color?: string })
   );
 }
 
-export function ProgressRing({ value, size = 76, children }: { value: number; size?: number; children?: ReactNode }) {
-  const radius = (size - 8) / 2;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth="7" className="stroke-white/20" />
-        <circle
-          cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth="7" strokeLinecap="round"
-          className="stroke-white transition-[stroke-dashoffset] duration-700"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - Math.min(1, Math.max(0, value)))}
-        />
-      </svg>
-      <div className="absolute text-center">{children}</div>
-    </div>
-  );
-}
-
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "?";
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
+      className="grid shrink-0 place-items-center rounded-full bg-primary-soft font-semibold text-primary"
       style={{ width: size, height: size, fontSize: size * 0.38 }}
       title={name}
       aria-hidden
@@ -240,7 +221,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-subtle">{subtitle}</p>}
       </div>
       {actions && <div className="no-print flex max-w-full flex-wrap items-center gap-2">{actions}</div>}

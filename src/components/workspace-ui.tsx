@@ -2,9 +2,12 @@
 /** Actions available from anywhere in the workspace: task drawer, quick add, journal entry, status changes. */
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { useWrite } from "@/lib/data";
+import { toast } from "sonner";
+import { addDays, completionInstant, localDateOf, relativeDate } from "@/lib/dates";
+import { useDbUpdateNeeded, useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import type { Priority, Task, TaskStatus, TaskType, Visibility } from "@/lib/types";
+import { useSession } from "./session";
 import { useAsk } from "./ui/overlay";
 
 export interface QuickAddDefaults {
@@ -15,6 +18,8 @@ export interface QuickAddDefaults {
   status?: TaskStatus;
   scheduleDate?: string | null;
   visibility?: Visibility;
+  /** Opens in "Already done" mode for this day. */
+  completedOn?: string;
 }
 
 export interface ActivityDefaults {
@@ -32,7 +37,10 @@ interface WorkspaceUI {
   activity: ActivityDefaults | null;
   openActivity: (defaults?: ActivityDefaults) => void;
   closeActivity: () => void;
-  changeStatus: (task: Task, status: TaskStatus) => Promise<void>;
+  /** `completedOn` records the work against an earlier day. */
+  changeStatus: (task: Task, status: TaskStatus, completedOn?: string) => Promise<void>;
+  /** Moves finished tasks to the day they were really done; asks for the date when none is given. */
+  setCompletionDate: (tasks: Pick<Task, "id" | "ref">[], date?: string) => Promise<boolean>;
   reschedule: (taskIds: string[], date: string | null) => Promise<void>;
   setArchived: (task: Task, archived: boolean) => Promise<void>;
 }
@@ -50,6 +58,8 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const ask = useAsk();
   const write = useWrite();
+  const { today, tz } = useSession();
+  const updateNeeded = useDbUpdateNeeded();
   const [quickAdd, setQuickAdd] = useState<QuickAddDefaults | null>(null);
   const [activity, setActivity] = useState<ActivityDefaults | null>(null);
 
@@ -68,10 +78,52 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
     router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
   }, [pathname, router]);
 
+  const setCompletionDate = useCallback(
+    async (tasks: Pick<Task, "id" | "ref">[], date?: string) => {
+      if (!tasks.length) return false;
+      let day = date;
+      if (!day) {
+        const answer = await ask({
+          title: "When was this finished?",
+          description: tasks.length === 1 ? tasks[0].ref : `${tasks.length} tasks`,
+          confirmLabel: "Save date",
+          fields: [{ name: "date", label: "Completed on", type: "date", required: true, defaultValue: addDays(today, -1) }],
+        });
+        if (!answer) return false;
+        day = answer.date;
+      }
+      if (day > today) {
+        toast.error("The completion date cannot be in the future.");
+        return false;
+      }
+      const result = await write<{ completed_at: string | null }[]>(
+        supabase()
+          .from("tasks")
+          .update({ completed_at: completionInstant(day, tz) })
+          .in("id", tasks.map((t) => t.id))
+          .select("completed_at"),
+      );
+      if (!result.ok) return false;
+      // An older database replaces the date with "now" without complaining.
+      if (result.data.some((row) => row.completed_at && localDateOf(row.completed_at, tz) !== day)) {
+        toast.error("The date was not saved. Run the database update (supabase/migrations/0006) first.");
+        return false;
+      }
+      toast.success(`Filed under ${relativeDate(day, today)}`);
+      return true;
+    },
+    [ask, write, today, tz],
+  );
+
   const changeStatus = useCallback(
-    async (task: Task, status: TaskStatus) => {
+    async (task: Task, status: TaskStatus, completedOn?: string) => {
       if (status === task.status) return;
+      if (status === "completed" && completedOn && completedOn < today && updateNeeded) {
+        toast.error("Run the database update first, so finished work is filed on the right day.");
+        return;
+      }
       const patch: Partial<Task> = { status };
+      if (status === "completed" && completedOn && completedOn < today) patch.completed_at = completionInstant(completedOn, tz);
       if (status === "blocked") {
         const answer = await ask({
           title: "What is blocking this?",
@@ -107,9 +159,15 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
         if (!answer) return;
         patch.resolution_note = answer.note || null;
       }
-      await write(supabase().from("tasks").update(patch).eq("id", task.id), status === "completed" ? `${task.ref} completed` : "Status updated");
+      const result = await write(supabase().from("tasks").update(patch).eq("id", task.id), status === "completed" ? undefined : "Status updated");
+      if (result.ok && status === "completed") {
+        const day = patch.completed_at ? completedOn! : today;
+        toast.success(`${task.ref} done · ${relativeDate(day, today)}`, {
+          action: { label: "Change date", onClick: () => setCompletionDate([task]) },
+        });
+      }
     },
-    [ask, write],
+    [ask, write, today, tz, setCompletionDate, updateNeeded],
   );
 
   const reschedule = useCallback(
@@ -145,10 +203,11 @@ export function WorkspaceUIProvider({ children }: { children: ReactNode }) {
       openActivity: (d = {}) => setActivity(d),
       closeActivity: () => setActivity(null),
       changeStatus,
+      setCompletionDate,
       reschedule,
       setArchived,
     }),
-    [openTask, closeTask, quickAdd, activity, changeStatus, reschedule, setArchived],
+    [openTask, closeTask, quickAdd, activity, changeStatus, setCompletionDate, reschedule, setArchived],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

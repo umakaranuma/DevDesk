@@ -8,7 +8,7 @@ import { useSession } from "@/components/session";
 import { Badge, Button, Card, cx, EmptyState, Input, Loadable, PageHeader, Select } from "@/components/ui/kit";
 import { useUI } from "@/components/workspace-ui";
 import { MANUAL_ACTIVITY_TYPES } from "@/lib/constants";
-import { addDays, formatLongDate, formatMinutes, localDateOf, localTime, relativeDate, utcRange } from "@/lib/dates";
+import { addDays, eventTime, formatLongDate, formatMinutes, localDateOf, relativeDate, utcRange } from "@/lib/dates";
 import { useActivities, useMyProjects, useTasks, useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import type { Activity } from "@/lib/types";
@@ -102,7 +102,7 @@ export default function JournalPage() {
           <div className="space-y-5">
             {days.map((day) => (
               <Card key={day} className="p-4 sm:p-5">
-                <h2 className="mb-4 flex items-baseline gap-2 font-bold">
+                <h2 className="mb-4 flex items-baseline gap-2 font-semibold">
                   {relativeDate(day, today)} <span className="text-sm font-medium text-subtle">{formatLongDate(day)}</span>
                 </h2>
                 <ol>
@@ -113,7 +113,7 @@ export default function JournalPage() {
                       const { icon: Icon, tone } = look(a);
                       return (
                         <li key={a.id} className="group flex gap-3 sm:gap-4">
-                          <span className="w-11 shrink-0 pt-1.5 text-xs font-bold tabular-nums text-subtle">{localTime(a.occurred_at, tz)}</span>
+                          <span className="w-11 shrink-0 pt-1.5 text-xs font-semibold tabular-nums text-subtle">{eventTime(a, tz)}</span>
                           <span className="flex flex-col items-center">
                             <span className={cx("grid size-8 shrink-0 place-items-center rounded-full", tone)}><Icon className="size-4" /></span>
                             {i < all.length - 1 && <span className="w-px flex-1 bg-line" />}

@@ -376,7 +376,7 @@ function Published() {
                   <Badge>{visible.find((x) => x.id === p.project_id)?.name ?? "Project"}</Badge>
                   {p.revoked_at && <Badge tone="danger">Withdrawn</Badge>}
                 </div>
-                <h2 className="font-bold">{p.title}</h2>
+                <h2 className="font-semibold">{p.title}</h2>
                 <p className="text-xs text-subtle">
                   {members.data?.find((m) => m.user_id === p.published_by)?.profile.display_name ?? "Member"} · published {formatDate(localDateOf(p.published_at, tz))}
                 </p>

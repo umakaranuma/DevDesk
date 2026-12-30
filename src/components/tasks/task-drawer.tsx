@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PRIORITIES, PRIORITY_META, SEVERITY_META, TYPE_LABEL, TYPES } from "@/lib/constants";
-import { formatMinutes, localDateOf, localTime, relativeDate } from "@/lib/dates";
+import { eventTime, formatMinutes, localDateOf, localTime, relativeDate } from "@/lib/dates";
 import {
   useDocuments, useGrants, useMembers, useModules, useMyProjects, useNotes, useRunningTimer, useSubtasks,
   useTask, useTaskActivity, useTaskDocuments, useTaskTime, useWrite, useRefresh,
@@ -63,7 +63,7 @@ export function TaskDrawer() {
       header={
         task.data && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-subtle">{task.data.ref}</span>
+            <span className="font-mono text-xs font-semibold text-subtle">{task.data.ref}</span>
             <StatusMenu task={task.data} />
             <PriorityBadge priority={task.data.priority} />
           </div>
@@ -86,7 +86,7 @@ function Section({ icon: Icon, title, aside, children }: { icon: typeof Timer; t
     <section className="border-t border-line px-5 py-4">
       <div className="mb-2.5 flex items-center gap-2">
         <Icon className="size-4 text-primary" aria-hidden />
-        <h3 className="text-sm font-bold">{title}</h3>
+        <h3 className="text-sm font-semibold">{title}</h3>
         <div className="ml-auto text-xs font-semibold text-subtle">{aside}</div>
       </div>
       {children}
@@ -193,9 +193,10 @@ function TaskDetail({ task }: { task: TaskRow }) {
       <form onSubmit={save}>
         <fieldset disabled={!canEdit} className="space-y-4 px-5 py-4">
           {!canEdit && <p className="rounded-lg bg-info-soft px-3 py-2 text-xs font-medium text-info">You have read-only access to this shared task.</p>}
+          {task.status === "completed" && task.completed_at && <CompletedOn task={task} />}
           {task.status === "blocked" && (
             <div className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
-              <p className="font-bold">Blocked{task.blocked_by ? ` · waiting on ${task.blocked_by}` : ""}</p>
+              <p className="font-semibold">Blocked{task.blocked_by ? ` · waiting on ${task.blocked_by}` : ""}</p>
               <p className="mt-0.5">{task.blocked_reason}</p>
             </div>
           )}
@@ -206,7 +207,7 @@ function TaskDetail({ task }: { task: TaskRow }) {
             required
             rows={2}
             maxLength={300}
-            className="resize-none !border-transparent !bg-transparent !px-0 !text-xl !font-bold !leading-snug !shadow-none focus:!border-line focus:!px-3"
+            className="resize-none !border-transparent !bg-transparent !px-0 !text-xl !font-semibold !leading-snug !shadow-none focus:!border-line focus:!px-3"
           />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Scheduled"><Input type="date" value={form.schedule_date} onChange={set("schedule_date")} /></Field>
@@ -257,7 +258,7 @@ function TaskDetail({ task }: { task: TaskRow }) {
           <Field label="Acceptance criteria"><Textarea value={form.acceptance_criteria} onChange={set("acceptance_criteria")} placeholder="Done when…" /></Field>
           {form.type === "bug" && (
             <div className="space-y-3 rounded-xl border border-line p-3">
-              <p className="text-sm font-bold">Bug details</p>
+              <p className="text-sm font-semibold">Bug details</p>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Severity">
                   <Select value={form.severity} onChange={set("severity")}>
@@ -303,6 +304,30 @@ function TaskDetail({ task }: { task: TaskRow }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Saved as soon as it is picked: it corrects which day the work counts for. */
+function CompletedOn({ task }: { task: TaskRow }) {
+  const { today, tz } = useSession();
+  const { setCompletionDate } = useUI();
+  const current = localDateOf(task.completed_at!, tz);
+  return (
+    <label className="flex flex-wrap items-center gap-2 rounded-xl bg-success-soft px-3 py-2 text-sm font-medium text-success">
+      Completed on
+      <Input
+        key={current}
+        type="date"
+        defaultValue={current}
+        max={today}
+        onChange={(e) => {
+          const value = e.target.value;
+          if (value >= "2000-01-01" && value <= today && value !== current) setCompletionDate([task], value);
+        }}
+        className="!h-8 !w-40"
+      />
+      <span className="text-xs font-normal">Change it if the work was done on another day.</span>
+    </label>
   );
 }
 
@@ -535,7 +560,7 @@ function HistoryList({ taskId }: { taskId: string }) {
             <div>
               <p>{a.title}</p>
               <p className="text-xs text-subtle">
-                {relativeDate(localDateOf(a.occurred_at, tz), today)} {localTime(a.occurred_at, tz)}
+                {relativeDate(localDateOf(a.occurred_at, tz), today)} {eventTime(a, tz)}
                 {a.after_data?.status ? <> · <StatusText status={a.after_data.status as TaskRow["status"]} /></> : null}
               </p>
             </div>

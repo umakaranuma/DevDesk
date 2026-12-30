@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ProjectForm } from "@/components/project-form";
 import { useSession } from "@/components/session";
 import { Badge, Button, Card, EmptyState, Loadable, PageHeader, ProgressBar } from "@/components/ui/kit";
-import { isOpen } from "@/lib/constants";
+import { isOpen, projectColor } from "@/lib/constants";
 import { formatDate } from "@/lib/dates";
 import { useModules, useMyProjects, useTasks } from "@/lib/data";
 
@@ -36,15 +36,15 @@ export default function ProjectsPage() {
               return (
                 <li key={p.id}>
                   <Link href={`/projects/${p.id}`} className="group block h-full">
-                    <Card className="flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-primary/40">
-                      <span className="h-1.5" style={{ background: p.color }} />
+                    <Card className="flex h-full flex-col overflow-hidden transition hover:border-primary/40">
+                      <span className="h-1.5" style={{ background: projectColor(p.color) }} />
                       <div className="flex flex-1 flex-col p-5">
                         <div className="flex items-start gap-3">
-                          <span className="grid size-11 shrink-0 place-items-center rounded-xl text-sm font-extrabold text-white" style={{ background: p.color }}>
+                          <span className="grid size-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: projectColor(p.color) }}>
                             {p.code.slice(0, 2)}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <h2 className="truncate font-bold">{p.name}</h2>
+                            <h2 className="truncate font-semibold">{p.name}</h2>
                             <p className="text-xs text-subtle">{p.code}{p.target_date ? ` · target ${formatDate(p.target_date)}` : ""}</p>
                           </div>
                           <ArrowUpRight className="size-4 text-subtle transition group-hover:text-primary" />
@@ -54,7 +54,7 @@ export default function ProjectsPage() {
                           <div className="mb-1 flex justify-between text-xs font-semibold text-subtle">
                             <span>Task completion</span><span>{done}/{items.length}</span>
                           </div>
-                          <ProgressBar value={items.length ? done / items.length : 0} color={p.color} />
+                          <ProgressBar value={items.length ? done / items.length : 0} color={projectColor(p.color)} />
                         </div>
                         <div className="mt-4 flex flex-wrap gap-1.5">
                           <Badge tone={p.status === "active" ? "success" : "neutral"}>{p.status.replace("_", " ")}</Badge>
@@ -81,7 +81,7 @@ export default function ProjectsPage() {
         )}
         {locked.length > 0 && (
           <div className="mt-6">
-            <h2 className="mb-2 text-sm font-bold text-subtle">Projects you manage access for but cannot read</h2>
+            <h2 className="mb-2 text-sm font-semibold text-subtle">Projects you manage access for but cannot read</h2>
             <ul className="flex flex-wrap gap-2">
               {locked.map((p) => (
                 <li key={p.id}><Link href="/admin/access"><Badge icon={Lock}>{p.name}</Badge></Link></li>

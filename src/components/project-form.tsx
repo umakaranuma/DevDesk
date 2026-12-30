@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { PROJECT_COLORS } from "@/lib/constants";
+import { PROJECT_COLORS, projectColor } from "@/lib/constants";
 import { useWrite } from "@/lib/data";
 import { supabase } from "@/lib/supabase/client";
 import type { Project } from "@/lib/types";
@@ -15,7 +15,7 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
     name: project?.name ?? "",
     code: project?.code ?? "",
     description: project?.description ?? "",
-    color: project?.color ?? PROJECT_COLORS[0],
+    color: project ? projectColor(project.color) : PROJECT_COLORS[0],
     status: project?.status ?? "active",
     start_date: project?.start_date ?? "",
     target_date: project?.target_date ?? "",

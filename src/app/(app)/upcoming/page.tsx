@@ -59,7 +59,7 @@ export default function UpcomingPage() {
 
       {selected.size > 0 && (
         <div className="sticky top-[68px] z-20 mb-4 flex animate-rise flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary-soft px-4 py-2.5">
-          <span className="text-sm font-bold text-primary">{selected.size} selected</span>
+          <span className="text-sm font-semibold text-primary">{selected.size} selected</span>
           <Button size="sm" onClick={() => move(today)}>Today</Button>
           <Button size="sm" onClick={() => move(tomorrow)}>Tomorrow</Button>
           {next !== tomorrow && <Button size="sm" onClick={() => move(next)}>Next working day</Button>}

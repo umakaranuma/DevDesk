@@ -18,7 +18,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-slate-950/45 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-overlay backdrop-blur-[2px]" />
         <Dialog.Content
           className={cx(
             "fixed inset-x-3 top-[6vh] z-50 mx-auto flex max-h-[88vh] animate-rise flex-col rounded-2xl border border-line bg-surface shadow-pop",
@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
         >
           <header className="flex items-start gap-3 px-5 pt-5 pb-3">
             <div>
-              <Dialog.Title className="text-lg font-bold tracking-tight">{title}</Dialog.Title>
+              <Dialog.Title className="text-lg font-semibold tracking-tight">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-0.5 text-sm text-subtle">{description}</Dialog.Description>}
             </div>
             <Dialog.Close className="ml-auto rounded-lg p-1.5 text-subtle hover:bg-surface-2" aria-label="Close">
@@ -50,7 +50,7 @@ export function Drawer({ open, onClose, title, children, header, side = "right" 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-slate-950/35" />
+        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-overlay" />
         <Dialog.Content
           aria-describedby={undefined}
           className={cx(
@@ -59,7 +59,7 @@ export function Drawer({ open, onClose, title, children, header, side = "right" 
           )}
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-            <Dialog.Title className={header ? "sr-only" : "text-base font-bold"}>{title}</Dialog.Title>
+            <Dialog.Title className={header ? "sr-only" : "text-base font-semibold"}>{title}</Dialog.Title>
             {header}
             <Dialog.Close className="ml-auto rounded-lg p-1.5 text-subtle hover:bg-surface-2" aria-label="Close">
               <X className="size-5" />

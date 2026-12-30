@@ -55,6 +55,8 @@ export const STATUS_EVENTS = new Set([
 
 /** The task's status at the cutoff, rebuilt from its history. Null if it did not exist yet. */
 export function statusAt(task: Task, events: Activity[], cutoff: string): TaskStatus | null {
+  // Finished before the cutoff and still finished, even if it was only recorded afterwards.
+  if (task.completed_at && Date.parse(task.completed_at) < Date.parse(cutoff)) return "completed";
   if (task.created_at >= cutoff) return null;
   const history = events
     .filter((e) => e.task_id === task.id && STATUS_EVENTS.has(e.event_type))

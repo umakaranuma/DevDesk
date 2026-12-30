@@ -43,7 +43,7 @@ export default function ReleasesPage() {
                   <button type="button" onClick={() => setSelected(r.id)} aria-current={r.id === current.id} className="w-56 text-left lg:w-full">
                     <Card className={cx("p-3 transition hover:border-primary/40", r.id === current.id && "!border-primary ring-2 ring-primary/15")}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-bold">{r.version}</span>
+                        <span className="font-mono text-sm font-semibold">{r.version}</span>
                         <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge>
                       </div>
                       <p className="mt-1 truncate text-sm">{r.title}</p>
@@ -157,7 +157,7 @@ function ReleaseDetail({ release }: { release: Release }) {
       <Card className="p-5">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold"><span className="font-mono">{release.version}</span> · {release.title}</h2>
+            <h2 className="text-xl font-semibold"><span className="font-mono">{release.version}</span> · {release.title}</h2>
             <p className="text-sm text-subtle">
               {visible.find((p) => p.id === release.project_id)?.name}
               {release.target_date && ` · planned ${formatDate(release.target_date, { day: "numeric", month: "long" })}`}
@@ -175,7 +175,7 @@ function ReleaseDetail({ release }: { release: Release }) {
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <Card className="p-5">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-bold">Release checklist</h3>
+            <h3 className="font-semibold">Release checklist</h3>
             <span className="text-xs font-semibold text-subtle">{checked}/{applicable.length}</span>
           </div>
           <ProgressBar value={applicable.length ? checked / applicable.length : 0} />
@@ -201,7 +201,7 @@ function ReleaseDetail({ release }: { release: Release }) {
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-2 font-bold">Features and fixes</h3>
+          <h3 className="mb-2 font-semibold">Features and fixes</h3>
           <ul className="space-y-1.5">
             {linked.map((t) => (
               <li key={t.id} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2">
@@ -224,7 +224,7 @@ function ReleaseDetail({ release }: { release: Release }) {
 
       <Card className="p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h3 className="mr-auto font-bold">Release notes</h3>
+          <h3 className="mr-auto font-semibold">Release notes</h3>
           {canEdit && <Button size="sm" variant="ghost" onClick={draftNotes}><Sparkles className="size-4" /> Draft from tasks</Button>}
           {notes !== null && notes !== release.notes && (
             <Button size="sm" variant="primary" onClick={async () => { if ((await write(supabase().from("releases").update({ notes }).eq("id", release.id), "Notes saved")).ok) setNotes(null); }}>Save notes</Button>
@@ -235,7 +235,7 @@ function ReleaseDetail({ release }: { release: Release }) {
 
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-bold">Deployment history</h3>
+          <h3 className="font-semibold">Deployment history</h3>
           {canEdit && <Button size="sm" variant="soft" onClick={() => setRecording(true)}><Rocket className="size-4" /> Record deployment</Button>}
         </div>
         <ul className="space-y-2">
@@ -244,7 +244,7 @@ function ReleaseDetail({ release }: { release: Release }) {
             return (
               <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-3 py-2.5">
                 <Badge tone={r.tone} icon={r.icon}>{r.label}</Badge>
-                <span className="text-sm font-bold capitalize">{d.environment}</span>
+                <span className="text-sm font-semibold capitalize">{d.environment}</span>
                 <span className="text-xs text-subtle">{formatDate(localDateOf(d.attempted_at, tz))} {localTime(d.attempted_at, tz)} · {members.data?.find((m) => m.user_id === d.actor_id)?.profile.display_name ?? "Member"}</span>
                 {d.reference && <code className="rounded bg-surface-2 px-1.5 py-0.5 text-xs">{d.reference}</code>}
                 {d.notes && <p className="w-full text-sm text-muted">{d.notes}</p>}

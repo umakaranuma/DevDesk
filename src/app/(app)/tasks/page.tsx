@@ -5,17 +5,19 @@ import { useSession } from "@/components/session";
 import { TaskBoard } from "@/components/tasks/board";
 import { TaskCalendar } from "@/components/tasks/calendar";
 import { TaskRowItem } from "@/components/tasks/task-bits";
-import { Button, Card, CardHeader, EmptyState, Input, Loadable, PageHeader, Segmented, Select } from "@/components/ui/kit";
+import { Button, Card, CardHeader, cx, EmptyState, Input, Loadable, PageHeader, Segmented, Select } from "@/components/ui/kit";
 import { useAsk } from "@/components/ui/overlay";
 import { useUI } from "@/components/workspace-ui";
-import { isOpen, PRIORITIES, PRIORITY_META, STATUS_META, STATUSES, TYPE_LABEL, TYPES } from "@/lib/constants";
+import { isOpen, PRIORITIES, PRIORITY_META, projectColor, STATUS_META, STATUSES, TYPE_LABEL, TYPES } from "@/lib/constants";
 import { addDays, weekRange } from "@/lib/dates";
 import { useModules, useMyProjects, useTasks } from "@/lib/data";
-import type { TaskRow } from "@/lib/types";
+import type { TaskRow, TaskStatus } from "@/lib/types";
 
 const EMPTY = { q: "", project: "", module: "", type: "", status: "", priority: "", scheduled: "", due: "", group: "status" };
 type Filters = typeof EMPTY;
 const VIEWS_KEY = "devdesk-task-views";
+/** What is being worked on comes first; finished work last. */
+const LIST_ORDER: TaskStatus[] = ["in_progress", "testing", "blocked", "planned", "inbox", "backlog", "on_hold", "completed", "cancelled"];
 
 export default function TasksPage() {
   const { today, workspace, userId } = useSession();
@@ -27,6 +29,7 @@ export default function TasksPage() {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [saved, setSaved] = useState<{ name: string; filters: Filters; view: typeof view }[]>([]);
   const tasks = useTasks({ archived: view === "archived" });
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   const storageKey = `${VIEWS_KEY}:${userId}`;
 
   useEffect(() => {
@@ -73,7 +76,7 @@ export default function TasksPage() {
 
   const groups: { key: string; label: string; items: TaskRow[] }[] =
     filters.group === "status"
-      ? STATUSES.map((s) => ({ key: s, label: STATUS_META[s].label, items: list.filter((t) => t.status === s) }))
+      ? LIST_ORDER.map((s) => ({ key: s, label: STATUS_META[s].label, items: list.filter((t) => t.status === s) }))
       : filters.group === "priority"
         ? PRIORITIES.map((p) => ({ key: p, label: PRIORITY_META[p].label, items: list.filter((t) => t.priority === p) }))
         : filters.group === "project"
@@ -107,13 +110,40 @@ export default function TasksPage() {
         </>}
       />
 
+      {visible.length > 0 && (
+        <div className="scrollbar-thin mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Project">
+          {[
+            { id: "", name: "Everything", color: "" },
+            ...visible.map((p) => ({ id: p.id, name: p.name, color: projectColor(p.color) })),
+            { id: "none", name: "No project", color: "" },
+          ].map((p) => {
+            const count = (tasks.data ?? []).filter((t) => isOpen(t.status) && (!p.id || (p.id === "none" ? !t.project_id : t.project_id === p.id))).length;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={filters.project === p.id}
+                onClick={() => setFilters((f) => ({ ...f, project: p.id, module: "" }))}
+                className={cx(
+                  "inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition",
+                  filters.project === p.id ? "border-primary bg-primary-soft font-medium text-primary" : "border-line bg-surface text-muted hover:text-ink",
+                )}
+              >
+                {p.color && <span className="size-2 rounded-[3px]" style={{ background: p.color }} />}
+                {p.name}
+                {view !== "archived" && <span className="text-xs tabular-nums text-subtle">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <Card className="mb-4 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <Input value={filters.q} onChange={set("q")} placeholder="Filter by text or reference" className="!h-9 pl-9" aria-label="Filter by text" />
           </div>
-          <FilterSelect label="Project" value={filters.project} onChange={set("project")} options={[["none", "No project"], ...visible.map((p) => [p.id, p.name])]} />
           {filters.project && filters.project !== "none" && (
             <FilterSelect label="Module" value={filters.module} onChange={set("module")} options={(modules.data ?? []).filter((m) => m.project_id === filters.project).map((m) => [m.id, m.name])} />
           )}
@@ -150,12 +180,25 @@ export default function TasksPage() {
           <TaskCalendar tasks={list} />
         ) : shown.length ? (
           <div className="space-y-4">
-            {shown.map((group) => (
-              <Card key={group.key}>
-                <CardHeader title={group.label} count={group.items.length} />
-                <ul className="p-2">{group.items.map((t) => <TaskRowItem key={t.id} task={t} showSchedule />)}</ul>
-              </Card>
-            ))}
+            {shown.map((group) => {
+              // Finished work stays folded away until asked for.
+              const foldable = filters.group === "status" && (group.key === "completed" || group.key === "cancelled") && !filters.status && !q;
+              const folded = foldable && !unfolded.includes(group.key);
+              return (
+                <Card key={group.key}>
+                  <CardHeader
+                    title={group.label}
+                    count={group.items.length}
+                    action={foldable && (
+                      <Button size="sm" variant="ghost" aria-expanded={!folded} onClick={() => setUnfolded((u) => (folded ? [...u, group.key] : u.filter((k) => k !== group.key)))}>
+                        {folded ? "Show" : "Hide"}
+                      </Button>
+                    )}
+                  />
+                  {folded ? <div className="pb-2" /> : <ul className="p-2">{group.items.map((t) => <TaskRowItem key={t.id} task={t} showSchedule />)}</ul>}
+                </Card>
+              );
+            })}
           </div>
         ) : (
           <Card>

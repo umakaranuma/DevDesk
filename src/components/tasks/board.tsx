@@ -8,8 +8,8 @@ import { useUI } from "../workspace-ui";
 import { PriorityBadge, STATUS_ICON, StatusMenu, TaskMeta } from "./task-bits";
 
 const TOP: Record<string, string> = {
-  neutral: "border-t-slate-400", primary: "border-t-indigo-500", success: "border-t-emerald-500",
-  warning: "border-t-amber-500", danger: "border-t-red-500", info: "border-t-blue-500",
+  neutral: "border-t-line", primary: "border-t-primary", success: "border-t-success",
+  warning: "border-t-warning", danger: "border-t-danger", info: "border-t-info",
 };
 
 /** Kanban over the same records as the list. Cards can be dragged, or moved with their status menu. */
@@ -45,7 +45,7 @@ export function TaskBoard({ tasks, projectId }: { tasks: TaskRow[]; projectId?: 
           >
             <header className="flex items-center gap-2 px-1.5 py-1.5">
               <Icon className="size-4 text-subtle" />
-              <h2 className="text-sm font-bold">{STATUS_META[status].label}</h2>
+              <h2 className="text-sm font-semibold">{STATUS_META[status].label}</h2>
               <Badge className="ml-auto !bg-surface">{column.length}</Badge>
             </header>
             <ul className="scrollbar-thin max-h-[62vh] space-y-2 overflow-y-auto p-0.5">
@@ -56,7 +56,7 @@ export function TaskBoard({ tasks, projectId }: { tasks: TaskRow[]; projectId?: 
                   onDragStart={() => setDragging(task.id)}
                   onDragEnd={() => { setDragging(null); setOver(null); }}
                   className={cx(
-                    "cursor-grab rounded-xl border border-line bg-surface p-3 shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 active:cursor-grabbing",
+                    "cursor-grab rounded-xl border border-line bg-surface p-3 shadow-card transition hover:border-primary/40 active:cursor-grabbing",
                     dragging === task.id && "opacity-40",
                   )}
                 >
