@@ -53,7 +53,7 @@ export function NoteComposer({ date, projectId, rows = 3, placeholder }: {
   };
 
   return (
-    <form onSubmit={save} className="space-y-2">
+    <form onSubmit={save} className="@container space-y-2">
       <Textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
@@ -63,25 +63,27 @@ export function NoteComposer({ date, projectId, rows = 3, placeholder }: {
         placeholder={placeholder ?? "Write a note, a decision, something not to forget…"}
         aria-label="New note"
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
+          title="Mark as important"
+          aria-label="Important"
           aria-pressed={important}
           onClick={() => setImportant(!important)}
           className={cx(
-            "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium transition",
+            "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-medium transition @sm:px-3",
             important ? "border-warning/40 bg-warning-soft text-warning" : "border-line text-muted hover:bg-surface-2",
           )}
         >
-          <Star className={cx("size-3.5", important && "fill-current")} /> Important
+          <Star className={cx("size-4", important && "fill-current")} /> <span className="hidden @sm:inline">Important</span>
         </button>
         {!projectId && visible.length > 0 && (
-          <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for this note" className="!h-8 !w-auto max-w-44">
+          <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for this note" className="!h-9 min-w-0 flex-1 !text-[13px] @sm:max-w-48">
             <option value="">No project</option>
             {visible.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         )}
-        <Button type="submit" size="sm" variant="primary" busy={busy} disabled={!body.trim()} className="ml-auto">Save note</Button>
+        <Button type="submit" size="sm" variant="primary" busy={busy} disabled={!body.trim()} className="ml-auto shrink-0">Save note</Button>
       </div>
     </form>
   );

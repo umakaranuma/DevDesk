@@ -272,7 +272,7 @@ function Invite({ onClose, onLink }: { onClose: () => void; onLink: (link: strin
                   <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
                   <Select
                     aria-label={`Access to ${p.name}`}
-                    className="!h-8 !w-32"
+                    className="!h-9 !w-32"
                     value={grants[p.id] ?? ""}
                     onChange={(e) => setGrants((g) => {
                       const next = { ...g };

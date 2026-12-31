@@ -326,7 +326,7 @@ function CompletedOn({ task }: { task: TaskRow }) {
           const value = e.target.value;
           if (value >= "2000-01-01" && value <= today && value !== current) setCompletionDate([task], value);
         }}
-        className="!h-8 !w-40"
+        className="!h-9 !w-40"
       />
       <span className="text-xs font-normal">Change it if the work was done on another day.</span>
     </label>
@@ -542,7 +542,7 @@ function TimeTracking({ task }: { task: TaskRow }) {
           {isRunning ? "Stop timer" : "Start timer"}
         </Button>
         <form onSubmit={addManual} className="flex items-center gap-2">
-          <Input type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="Minutes" className="!h-8 w-28" aria-label="Minutes worked" />
+          <Input type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="Minutes" className="!h-9 w-28" aria-label="Minutes worked" />
           <Button size="sm" type="submit" disabled={!minutes}>Add</Button>
         </form>
       </div>

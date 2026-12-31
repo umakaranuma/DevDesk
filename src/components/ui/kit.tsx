@@ -25,9 +25,9 @@ const VARIANTS: Record<Variant, string> = {
 
 export function buttonClass(variant: Variant = "secondary", size: "sm" | "md" | "icon" = "md") {
   return cx(
-    "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
-    size === "sm" && "h-8 px-3 text-[13px]",
-    size === "md" && "h-10 px-4 text-sm",
+    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+    size === "sm" && "h-9 gap-1.5 px-3 text-[13px]",
+    size === "md" && "h-10 gap-2 px-4 text-sm",
     size === "icon" && "size-9 shrink-0",
     VARIANTS[variant],
   );
@@ -65,7 +65,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cx(CONTROL, "h-10 pr-8", className)} {...props}>
+    <select className={cx(CONTROL, "h-10 pr-9", className)} {...props}>
       {children}
     </select>
   );
@@ -219,7 +219,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     document.title = `${title} · DevDesk`;
   }, [title]);
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-subtle">{subtitle}</p>}
@@ -236,7 +236,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   label: string;
 }) {
   return (
-    <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-2 p-1" role="group" aria-label={label}>
+    <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-2 p-1 [scrollbar-width:none]" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -244,7 +244,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition",
+            "flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition",
             value === o.value ? "bg-surface text-primary shadow-sm" : "text-muted hover:text-ink",
           )}
         >

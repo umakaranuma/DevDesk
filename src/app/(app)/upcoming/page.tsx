@@ -68,7 +68,7 @@ export default function UpcomingPage() {
           <Button size="sm" onClick={() => move(today)}>Today</Button>
           <Button size="sm" onClick={() => move(tomorrow)}>Tomorrow</Button>
           {next !== tomorrow && <Button size="sm" onClick={() => move(next)}>Next working day</Button>}
-          <Input type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="!h-8 w-40" aria-label="Move to date" />
+          <Input type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="!h-9 w-40" aria-label="Move to date" />
           <Button size="sm" variant="primary" disabled={!target} onClick={() => move(target)}>Move</Button>
           <Button size="sm" variant="ghost" onClick={() => move(null)}>Unschedule</Button>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected(new Set())}>Clear</Button>

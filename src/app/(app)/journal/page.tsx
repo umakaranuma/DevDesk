@@ -73,27 +73,31 @@ export default function JournalPage() {
         subtitle={`${items.length} entr${items.length === 1 ? "y" : "ies"}${total ? ` · ${formatMinutes(total)} recorded on manual entries` : ""}`}
         actions={<Button variant="primary" onClick={() => openActivity()}><Plus className="size-4" /> Log activity</Button>}
       />
-      <Card className="mb-5 flex flex-wrap items-center gap-2 p-3">
+      <Card className="mb-5 space-y-2 p-3">
+        <div className="flex flex-wrap items-center gap-2">
         <Input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label="From date" className="!h-9 !w-40" />
         <span className="text-sm text-subtle">to</span>
         <Input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} aria-label="To date" className="!h-9 !w-40" />
         <Button size="sm" variant="ghost" onClick={() => preset(0)}>Today</Button>
         <Button size="sm" variant="ghost" onClick={() => preset(6)}>7 days</Button>
         <Button size="sm" variant="ghost" onClick={() => preset(29)}>30 days</Button>
-        <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Activity type" className="!h-9 !w-auto">
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+        <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Activity type" className="!h-9 !text-[13px]">
           {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </Select>
-        <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project" className="!h-9 !w-auto">
+        <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project" className="!h-9 !text-[13px]">
           <option value="">All projects</option>
           {visible.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
-        <Select value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Task" className="!h-9 !w-44">
+        <Select value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Task" className="!h-9 !text-[13px]">
           <option value="">All tasks</option>
           {tasks.data?.map((t) => <option key={t.id} value={t.id}>{t.ref} · {t.title}</option>)}
         </Select>
-        <div className="relative min-w-40 flex-1">
+        <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search text" aria-label="Search text" className="!h-9 pl-9" />
+        </div>
         </div>
       </Card>
 

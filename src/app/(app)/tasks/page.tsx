@@ -111,7 +111,7 @@ export default function TasksPage() {
       />
 
       {visible.length > 0 && (
-        <div className="scrollbar-thin mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Project">
+        <div className="mb-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Project">
           {[
             { id: "", name: "Everything", color: "" },
             ...visible.map((p) => ({ id: p.id, name: p.name, color: projectColor(p.color) })),
@@ -138,12 +138,22 @@ export default function TasksPage() {
         </div>
       )}
 
-      <Card className="mb-4 p-3">
+      <Card className="mb-4 space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-48 flex-1">
+          <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <Input value={filters.q} onChange={set("q")} placeholder="Filter by text or reference" className="!h-9 pl-9" aria-label="Filter by text" />
           </div>
+          {saved.map((s) => (
+            <span key={s.name} className="inline-flex h-9 items-center gap-1 rounded-lg bg-primary-soft pl-3 pr-1 text-[13px] font-medium text-primary">
+              <button type="button" onClick={() => { setFilters(s.filters); setView(s.view); }}>{s.name}</button>
+              <button type="button" aria-label={`Delete view ${s.name}`} onClick={() => persist(saved.filter((x) => x.name !== s.name))} className="grid size-7 place-items-center rounded-md hover:bg-surface"><X className="size-3.5" /></button>
+            </span>
+          ))}
+          {filtered && <Button size="sm" variant="ghost" onClick={() => setFilters({ ...EMPTY, group: filters.group })}><X className="size-4" /> Clear</Button>}
+          <Button size="sm" variant="ghost" onClick={saveView}><BookmarkPlus className="size-4" /> Save view</Button>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-2">
           {filters.project && filters.project !== "none" && (
             <FilterSelect label="Module" value={filters.module} onChange={set("module")} options={(modules.data ?? []).filter((m) => m.project_id === filters.project).map((m) => [m.id, m.name])} />
           )}
@@ -153,23 +163,13 @@ export default function TasksPage() {
           <FilterSelect label="Scheduled" value={filters.scheduled} onChange={set("scheduled")} options={[["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["past", "Past"], ["none", "Unscheduled"]]} />
           <FilterSelect label="Due" value={filters.due} onChange={set("due")} options={[["today", "Today"], ["week", "This week"], ["past", "Overdue"], ["none", "No due date"]]} />
           {view === "list" && (
-            <Select value={filters.group} onChange={set("group")} aria-label="Group by" className="!h-9 !w-auto">
+            <Select value={filters.group} onChange={set("group")} aria-label="Group by" className="!h-9 !text-[13px]">
               <option value="status">Group: Status</option>
               <option value="priority">Group: Priority</option>
               <option value="project">Group: Project</option>
               <option value="none">No grouping</option>
             </Select>
           )}
-          {filtered && <Button size="sm" variant="ghost" onClick={() => setFilters({ ...EMPTY, group: filters.group })}><X className="size-4" /> Clear</Button>}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {saved.map((s) => (
-            <span key={s.name} className="inline-flex items-center gap-1 rounded-full bg-primary-soft py-0.5 pl-3 pr-1.5 text-xs font-semibold text-primary">
-              <button type="button" onClick={() => { setFilters(s.filters); setView(s.view); }}>{s.name}</button>
-              <button type="button" aria-label={`Delete view ${s.name}`} onClick={() => persist(saved.filter((x) => x.name !== s.name))}><X className="size-3" /></button>
-            </span>
-          ))}
-          <button type="button" onClick={saveView} className="inline-flex items-center gap-1 text-xs font-semibold text-subtle hover:text-primary"><BookmarkPlus className="size-3.5" /> Save view</button>
         </div>
       </Card>
 
@@ -219,7 +219,7 @@ function FilterSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (e: { target: { value: string } }) => void; options: string[][];
 }) {
   return (
-    <Select value={value} onChange={onChange} aria-label={label} className={`!h-9 !w-auto ${value ? "!border-primary !text-primary" : ""}`}>
+    <Select value={value} onChange={onChange} aria-label={label} className={`!h-9 !text-[13px] ${value ? "!border-primary !text-primary" : ""}`}>
       <option value="">{label}: All</option>
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </Select>

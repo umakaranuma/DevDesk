@@ -5,6 +5,16 @@ import { createContext, useCallback, useContext, useState, type FormEvent, type 
 import { Button, cx, Field, Input, Textarea } from "./kit";
 
 /* ----------------------------------------------------------------- Dialogs */
+/*
+ * Escape inside an open dropdown list must close the list, not the dialog around it. Dialogs watch for
+ * Escape on the document, so it is stopped at the window and the browser closes the list itself.
+ */
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && event.target instanceof HTMLOptionElement) event.stopPropagation();
+  }, true);
+}
+
 interface DialogProps {
   open: boolean;
   onClose: () => void;

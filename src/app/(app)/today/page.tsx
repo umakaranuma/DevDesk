@@ -1,7 +1,6 @@
 "use client";
 import {
-  ArrowRight, BarChart3, CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, History,
-  NotebookPen, OctagonAlert, Plus, Star, StickyNote, Sunrise,
+  ArrowRight, BarChart3, Bug, CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, History, NotebookPen, OctagonAlert, Plus, SlidersHorizontal, Star, StickyNote, Sunrise,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
@@ -393,10 +392,10 @@ function AddRow({ date, past }: { date: string; past: boolean }) {
         )}
         <Button type="submit" variant="primary" busy={busy}><Plus className="size-4" /> {past ? "Record" : "Add"}</Button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-subtle">
-        <button type="button" onClick={() => openQuickAdd(defaults)} className="hover:text-primary">More options</button>
-        <button type="button" onClick={() => openQuickAdd({ ...defaults, type: "bug" })} className="hover:text-primary">Report an issue</button>
-        <button type="button" onClick={() => openActivity({ title })} className="hover:text-primary">Log activity</button>
+      <div className="-ml-3 mt-1 flex flex-wrap gap-1">
+        <Button size="sm" variant="ghost" onClick={() => openQuickAdd(defaults)}><SlidersHorizontal className="size-4" /> More options</Button>
+        <Button size="sm" variant="ghost" onClick={() => openQuickAdd({ ...defaults, type: "bug" })}><Bug className="size-4" /> Report an issue</Button>
+        <Button size="sm" variant="ghost" onClick={() => openActivity({ title })}><NotebookPen className="size-4" /> Log activity</Button>
       </div>
     </form>
   );

@@ -210,7 +210,7 @@ export default function ProjectPage() {
                           disabled={!canEdit}
                           aria-label={`Status of ${m.title}`}
                           onChange={(e) => write(supabase().from("milestones").update({ status: e.target.value }).eq("id", m.id))}
-                          className="!h-8 !w-auto"
+                          className="!h-9 !w-auto"
                         >
                           <option value="planned">Planned</option><option value="active">Active</option>
                           <option value="done">Done</option><option value="cancelled">Cancelled</option>

@@ -101,7 +101,7 @@ export default function DocumentPage() {
                       <Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: "preview", label: "Preview", icon: Eye }, { value: "edit", label: "Write", icon: Pencil }]} />
                       {dirty && (
                         <div className="ml-auto flex flex-wrap items-center gap-2">
-                          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Change note (optional)" className="!h-8 w-48" />
+                          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Change note (optional)" className="!h-9 w-48" />
                           <Button size="sm" variant="ghost" onClick={() => setBody(null)}>Discard</Button>
                           <Button size="sm" variant="primary" busy={busy} onClick={save}>Save revision</Button>
                         </div>

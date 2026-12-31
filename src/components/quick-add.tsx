@@ -25,7 +25,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        "rounded-full border px-3 py-1 text-xs font-medium transition",
+        "inline-flex h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition",
         active ? "border-primary bg-primary-soft text-primary" : "border-line text-muted hover:bg-surface-2",
       )}
     >
@@ -148,7 +148,7 @@ function QuickAddForm({ defaults, onClose }: { defaults: QuickAddDefaults; onClo
             <div className="flex flex-wrap items-center gap-1.5">
               <Chip active={doneOn === today} onClick={() => setDoneOn(today)}>Today</Chip>
               <Chip active={doneOn === addDays(today, -1)} onClick={() => setDoneOn(addDays(today, -1))}>Yesterday</Chip>
-              <Input type="date" value={doneOn} max={today} onChange={(e) => setDoneOn(e.target.value)} aria-label="Completion date" className="!h-8 !w-40" />
+              <Input type="date" value={doneOn} max={today} onChange={(e) => setDoneOn(e.target.value)} aria-label="Completion date" className="!h-9 !w-40" />
               {doneOn && <LeaveBadge date={doneOn} />}
             </div>
           </div>
@@ -161,7 +161,7 @@ function QuickAddForm({ defaults, onClose }: { defaults: QuickAddDefaults; onClo
                   {d.label}
                 </Chip>
               ))}
-              <Input type="date" value={form.schedule_date} onChange={set("schedule_date")} aria-label="Scheduled date" className="!h-8 !w-40" />
+              <Input type="date" value={form.schedule_date} onChange={set("schedule_date")} aria-label="Scheduled date" className="!h-9 !w-40" />
               {form.schedule_date && <LeaveBadge date={form.schedule_date} />}
             </div>
           </div>
