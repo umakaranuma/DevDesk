@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, calendarDay, completionInstant, doneOnWrongDay, lateEntryDay, eventTime, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
 import { checkFile, matchesSignature } from "../src/lib/files";
 import { dayOff, HOLIDAYS } from "../src/lib/holidays";
-import { buildReport, renderReport, statusAt, type ReportInput } from "../src/lib/reports";
+import { buildReport, renderReport, statusAt, type ReportInput, parseReport, plainReport } from "../src/lib/reports";
 import type { Activity, Task } from "../src/lib/types";
 
 const TZ = "Asia/Colombo";
@@ -203,5 +203,21 @@ describe("upload policy", () => {
     expect(matchesSignature("application/pdf", new TextEncoder().encode("%PDF-1.7"))).toBe(true);
     expect(matchesSignature("image/png", new TextEncoder().encode("MZ binary"))).toBe(false);
     expect(matchesSignature("text/plain", new Uint8Array([0x4d, 0x5a, 0x90]))).toBe(false);
+  });
+});
+
+describe("report as a document", () => {
+  const text = "## Completed today\n- DEV-007 Fix the gateway\n- Helped support\n\n## Blockers and dependencies\nNone recorded.";
+
+  it("splits sections, bullets and references", () => {
+    const [done, blockers] = parseReport(text);
+    expect(done.heading).toBe("Completed today");
+    expect(done.items).toEqual([{ ref: "DEV-007", text: "Fix the gateway" }, { ref: null, text: "Helped support" }]);
+    expect(blockers.items).toBeNull();
+    expect(blockers.text).toBe("None recorded.");
+  });
+
+  it("copies without the markup", () => {
+    expect(plainReport(text)).toBe("Completed today\n• DEV-007 Fix the gateway\n• Helped support\n\nBlockers and dependencies\nNone recorded.");
   });
 });

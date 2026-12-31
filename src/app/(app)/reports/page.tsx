@@ -1,17 +1,18 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, CheckCircle2, Copy, FileBarChart, Loader, OctagonAlert, Printer, RefreshCw, Save, Send, Share2 } from "lucide-react";
+import { Archive, Briefcase, Copy, Eye, FileBarChart, Pencil, Printer, RefreshCw, Save, Send, Share2, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
+import { ReportDocument } from "@/components/report-view";
 import { useSession } from "@/components/session";
-import { Badge, Button, Card, CardHeader, cx, EmptyState, Field, Input, ListSkeleton, Loadable, PageHeader, Segmented, Select, StatCard, Textarea } from "@/components/ui/kit";
+import { Badge, Button, Card, CardHeader, cx, EmptyState, Field, Input, ListSkeleton, Loadable, PageHeader, Segmented, Select, Textarea } from "@/components/ui/kit";
 import { Modal, useAsk } from "@/components/ui/overlay";
 import { addDays, formatDate, formatMinutes, localDateOf, monthRange, nextWorkingDay, utcRange, weekRange } from "@/lib/dates";
 import { fetchAll, useDayPlan, useMembers, useMyProjects, usePublications, useReleases, useReports, useTasks, useWrite } from "@/lib/data";
-import { buildReport, renderReport, reportTitle, STATUS_EVENTS, type ReportInput } from "@/lib/reports";
+import { buildReport, plainReport, renderReport, reportTitle, STATUS_EVENTS, type ReportInput } from "@/lib/reports";
 import { supabase } from "@/lib/supabase/client";
 import type { Activity, Publication, Report, ReportType } from "@/lib/types";
 
@@ -40,7 +41,7 @@ function Reports() {
   const building = tab === "daily" || tab === "weekly" || tab === "monthly";
 
   return (
-    <>
+    <div className="mx-auto max-w-4xl">
       <PageHeader title="Reports" subtitle="Summaries built only from recorded work. Review before you share." />
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
         <Segmented
@@ -65,7 +66,7 @@ function Reports() {
       {building && <Builder key={`${tab}|${date}|${project}`} type={tab} date={date} project={project || null} />}
       {tab === "saved" && <Saved />}
       {tab === "published" && <Published />}
-    </>
+    </div>
   );
 }
 
@@ -126,6 +127,7 @@ function Builder({ type, date, project }: { type: ReportType; date: string; proj
   const [drafts, setDrafts] = useState<Partial<Record<Variant, string>>>({});
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const snapshot = useMemo(() => (input ? buildReport(input) : null), [input]);
   const saved = (reports.data ?? [])
@@ -160,7 +162,7 @@ function Builder({ type, date, project }: { type: ReportType; date: string; proj
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${title}\n\n${text}`);
+      await navigator.clipboard.writeText(`${title}\n\n${plainReport(text)}`);
       toast.success("Copied to the clipboard");
     } catch {
       toast.error("Your browser blocked copying. Select the text and copy it instead.");
@@ -171,38 +173,57 @@ function Builder({ type, date, project }: { type: ReportType; date: string; proj
     <Loadable queries={[...queries, reports]}>
       {snapshot && (
         <>
-          <div className="no-print mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatCard label="Completed" value={snapshot.completed.length} icon={CheckCircle2} tone="success" hint={snapshot.reopened.length ? `${snapshot.reopened.length} reopened` : "Still complete at period end"} />
-            <StatCard label="In progress" value={snapshot.inProgress.length} icon={Loader} tone="info" hint={snapshot.trackedMinutes ? `${formatMinutes(snapshot.trackedMinutes)} tracked` : "At period end"} />
-            <StatCard label="Blockers" value={snapshot.blocked.length} icon={OctagonAlert} tone={snapshot.blocked.length ? "danger" : "primary"} hint="At period end" />
-          </div>
-          <Card className="no-print">
-            <CardHeader
-              title={title}
-              icon={FileBarChart}
-              action={saved ? <Badge tone={unsaved ? "warning" : "success"}>{unsaved ? "Unsaved changes" : `Revision ${saved.revision_no} saved`}</Badge> : <Badge>Not saved</Badge>}
-            />
-            <div className="p-4 sm:p-5">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <Segmented label="Audience" value={variant} onChange={setVariant} options={[{ value: "detailed", label: "Team" }, { value: "management", label: "Management" }]} />
-                <p className="text-xs text-subtle">
-                  {end >= today ? "This period is still running." : `Status as of the end of ${formatDate(end)}.`} Private items appear here because only you can see this draft.
-                </p>
-                <Button size="sm" variant="ghost" className="ml-auto" onClick={regenerate}><RefreshCw className="size-4" /> Regenerate</Button>
+          <Card className="no-print overflow-hidden">
+            <header className="border-b border-line bg-primary-soft/40 px-4 py-4 sm:px-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-[13px] font-semibold text-primary">{title.split(" · ")[0]}</p>
+                  <h2 className="mt-0.5 text-xl font-semibold tracking-tight">{title.split(" · ")[1]}</h2>
+                </div>
+                {saved ? <Badge tone={unsaved ? "warning" : "success"}>{unsaved ? "Unsaved changes" : `Revision ${saved.revision_no} saved`}</Badge> : <Badge>Not saved yet</Badge>}
               </div>
-              <Textarea
-                value={text}
-                onChange={(e) => setDrafts((d) => ({ ...d, [variant]: e.target.value }))}
-                aria-label="Report draft"
-                className="min-h-[46vh] font-mono !text-[13px]"
-              />
-              <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <dl className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                <Figure label="Completed" value={snapshot.completed.length} hint={snapshot.reopened.length ? `${snapshot.reopened.length} reopened` : undefined} />
+                <Figure label="In progress" value={snapshot.inProgress.length} hint={snapshot.trackedMinutes ? `${formatMinutes(snapshot.trackedMinutes)} tracked` : undefined} />
+                <Figure label="Blockers" value={snapshot.blocked.length} warn={snapshot.blocked.length > 0} />
+              </dl>
+            </header>
+
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
+              <Segmented label="Audience" value={variant} onChange={setVariant} options={[{ value: "detailed", label: "For team", icon: Users }, { value: "management", label: "For management", icon: Briefcase }]} />
+              <div className="ml-auto flex items-center gap-2">
+                <Button size="sm" variant="ghost" onClick={regenerate}><RefreshCw className="size-4" /> Regenerate</Button>
+                <Button size="sm" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+                  {editing ? <><Eye className="size-4" /> Preview</> : <><Pencil className="size-4" /> Edit text</>}
+                </Button>
+              </div>
+            </div>
+
+            {editing ? (
+              <div className="p-4 sm:p-5">
+                <Textarea
+                  value={text}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [variant]: e.target.value }))}
+                  aria-label="Report draft"
+                  className="min-h-[46vh] !text-sm !leading-7"
+                />
+                <p className="mt-2 text-xs text-subtle">Start a line with ## for a section title, or with - for a point.</p>
+              </div>
+            ) : (
+              <ReportDocument markdown={text} />
+            )}
+
+            <footer className="border-t border-line bg-surface-2/40 px-4 py-3 sm:px-5">
+              <p className="mb-3 text-xs text-subtle">
+                {end >= today ? "This period is still running." : `Status as of the end of ${formatDate(end)}.`} Private items appear here because only you can see this draft.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button onClick={copy}><Copy className="size-4" /> Copy</Button>
                 <Button onClick={() => window.print()}><Printer className="size-4" /> Print / PDF</Button>
                 <Button onClick={() => setPublishing(true)}><Share2 className="size-4" /> Publish summary</Button>
                 <Button variant="primary" busy={busy} disabled={!unsaved || !text.trim()} onClick={save}><Save className="size-4" /> Save draft</Button>
               </div>
-            </div>
+            </footer>
           </Card>
           <PrintCopy title={title} body={text} />
           {publishing && input && (
@@ -211,6 +232,15 @@ function Builder({ type, date, project }: { type: ReportType; date: string; proj
         </>
       )}
     </Loadable>
+  );
+}
+
+function Figure({ label, value, hint, warn }: { label: string; value: number; hint?: string; warn?: boolean }) {
+  return (
+    <div className={cx("rounded-xl px-3 py-2.5", warn ? "bg-warning-soft text-warning" : "bg-surface")}>
+      <dd className="text-2xl font-semibold leading-tight tabular-nums">{value}</dd>
+      <dt className={cx("text-xs font-medium", !warn && "text-subtle")}>{label}{hint && ` · ${hint}`}</dt>
+    </div>
   );
 }
 
@@ -239,6 +269,7 @@ function Publish({ input, title, draft, savedId, project, onSave, onClose }: {
   const [target, setTarget] = useState(editable.find((p) => p.id === project)?.id ?? editable[0]?.id ?? "");
   const [body, setBody] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const text = body ?? (target ? sharedText(input, target) : "");
 
@@ -264,9 +295,20 @@ function Publish({ input, title, draft, savedId, project, onSave, onClose }: {
               {editable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
           </Field>
-          <Field label="Published text" hint="Built from this project's shared records only. Private tasks and notes are left out.">
-            <Textarea value={text} onChange={(e) => { setBody(e.target.value); setReviewed(false); }} className="min-h-[34vh] font-mono !text-[13px]" />
-          </Field>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[13px] font-semibold">Published text</p>
+              <Button size="sm" variant="ghost" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+                {editing ? <><Eye className="size-4" /> Preview</> : <><Pencil className="size-4" /> Edit text</>}
+              </Button>
+            </div>
+            {editing ? (
+              <Textarea value={text} onChange={(e) => { setBody(e.target.value); setReviewed(false); }} aria-label="Published text" className="min-h-[34vh] !text-sm !leading-7" />
+            ) : (
+              <div className="rounded-xl border border-line"><ReportDocument markdown={text} /></div>
+            )}
+            <p className="mt-1 text-xs text-subtle">Built from this project&apos;s shared records only. Private tasks and notes are left out.</p>
+          </div>
           {draft !== text && (
             <button type="button" className="text-xs font-semibold text-primary" onClick={() => { setBody(draft); setReviewed(false); }}>
               Start from my draft instead (it may include private items)
@@ -289,11 +331,11 @@ function Publish({ input, title, draft, savedId, project, onSave, onClose }: {
 function Reader({ title, body, onClose }: { title: string; body: string; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={title} wide>
-      <div className="prose-devdesk">
-        <ReactMarkdown>{body}</ReactMarkdown>
+      <div className="rounded-xl border border-line">
+        <ReportDocument markdown={body} />
       </div>
       <div className="mt-4 flex justify-end gap-2">
-        <Button onClick={() => navigator.clipboard.writeText(`${title}\n\n${body}`).then(() => toast.success("Copied"))}><Copy className="size-4" /> Copy</Button>
+        <Button onClick={() => navigator.clipboard.writeText(`${title}\n\n${plainReport(body)}`).then(() => toast.success("Copied"))}><Copy className="size-4" /> Copy</Button>
         <Button onClick={() => window.print()}><Printer className="size-4" /> Print / PDF</Button>
       </div>
       <PrintCopy title={title} body={body} />
@@ -380,7 +422,7 @@ function Published() {
                 <p className="text-xs text-subtle">
                   {members.data?.find((m) => m.user_id === p.published_by)?.profile.display_name ?? "Member"} · published {formatDate(localDateOf(p.published_at, tz))}
                 </p>
-                <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-muted">{p.redacted_body.replace(/^#+ /gm, "")}</p>
+                <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-muted">{plainReport(p.redacted_body)}</p>
                 <div className="mt-auto flex justify-end gap-2 pt-3">
                   {p.published_by === userId && !p.revoked_at && <Button size="sm" variant="ghost" onClick={() => withdraw(p)}>Withdraw</Button>}
                   <Button size="sm" variant="soft" onClick={() => setReading(p)}>Read</Button>

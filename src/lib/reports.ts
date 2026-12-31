@@ -203,4 +203,39 @@ export function renderReport(snapshot: ReportSnapshot, options: RenderOptions = 
     .join("\n\n");
 }
 
+export interface ReportSection {
+  heading: string | null;
+  /** Set when every line of the section is a bullet. */
+  items: { ref: string | null; text: string }[] | null;
+  text: string;
+}
+
+/** Splits report text into its "##" sections, for showing it as a document. */
+export function parseReport(markdown: string): ReportSection[] {
+  const parts: { heading: string | null; lines: string[] }[] = [{ heading: null, lines: [] }];
+  for (const line of markdown.split(/\r?\n/)) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading) parts.push({ heading: heading[1].trim(), lines: [] });
+    else parts[parts.length - 1].lines.push(line);
+  }
+  return parts
+    .map(({ heading, lines }) => {
+      const text = lines.join("\n").trim();
+      const filled = lines.filter((l) => l.trim());
+      const items = filled.length && filled.every((l) => /^[-*]\s+/.test(l))
+        ? filled.map((l) => {
+            const [, ref, rest] = /^[-*]\s+(?:([A-Z]{2,5}-\d+)\s+)?(.*)$/.exec(l)!;
+            return { ref: ref ?? null, text: rest };
+          })
+        : null;
+      return { heading, items, text };
+    })
+    .filter((s) => s.heading || s.text);
+}
+
+/** The report as tidy text for pasting into chat or email. */
+export function plainReport(markdown: string): string {
+  return markdown.replace(/^#{1,6}\s+/gm, "").replace(/^[-*]\s+/gm, "• ");
+}
+
 export { localDateOf };
