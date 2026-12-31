@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, calendarDay, completionInstant, doneOnWrongDay, lateEntryDay, eventTime, formatDate, formatLongDate, isOverdue, monthRange, nextWorkingDay, todayIn, utcRange, weekRange } from "../src/lib/dates";
 import { checkFile, matchesSignature } from "../src/lib/files";
-import { dayOff, HOLIDAYS } from "../src/lib/holidays";
+import { dayInfo, HOLIDAYS, MERCANTILE } from "../src/lib/holidays";
 import { buildReport, renderReport, statusAt, type ReportInput, parseReport, plainReport } from "../src/lib/reports";
 import type { Activity, Task } from "../src/lib/types";
 
@@ -64,11 +64,25 @@ const report = (tasks: Task[], events: Activity[], extra: Partial<ReportInput> =
 describe("leave days", () => {
   const weekdays = [1, 2, 3, 4, 5];
 
-  it("names Sundays and Sri Lankan holidays, and leaves working days alone", () => {
-    expect(dayOff("2027-01-03", weekdays)).toEqual({ label: "Sunday", holiday: false });
-    expect(dayOff("2027-01-22", weekdays)).toEqual({ label: "Duruthu Poya", holiday: true });
-    expect(dayOff("2027-01-04", weekdays)).toBeNull();
-    expect(dayOff("2027-01-02", [1, 2, 3, 4, 5, 6])).toBeNull();
+  it("treats Sundays, Poya days and mercantile holidays as rest days", () => {
+    expect(dayInfo("2027-01-03", weekdays)).toEqual({ kind: "weekend", label: "Sunday", leave: true });
+    expect(dayInfo("2027-01-15", weekdays)).toEqual({ kind: "mercantile", label: "Tamil Thai Pongal", leave: true });
+    expect(dayInfo("2027-01-22", weekdays)).toEqual({ kind: "poya", label: "Duruthu Poya", leave: true });
+    expect(dayInfo("2027-01-04", weekdays)).toBeNull();
+    expect(dayInfo("2027-01-02", [1, 2, 3, 4, 5, 6])).toBeNull();
+  });
+
+  it("names other public holidays but keeps them as working days", () => {
+    expect(dayInfo("2027-03-26", weekdays)).toEqual({ kind: "public", label: "Good Friday", leave: false });
+    expect(nextWorkingDay("2027-03-25", weekdays)).toBe("2027-03-26");
+  });
+
+  it("lists eight mercantile holidays a year, all of them named", () => {
+    for (const year of ["2026", "2027"]) {
+      const days = [...MERCANTILE].filter((d) => d.startsWith(year));
+      expect(days).toHaveLength(8);
+      expect(days.every((d) => HOLIDAYS[d])).toBe(true);
+    }
   });
 
   it("skips holidays when suggesting the next working day", () => {

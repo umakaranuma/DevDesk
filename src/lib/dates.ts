@@ -3,7 +3,7 @@
  * user's time zone; event timestamps are stored in UTC and converted only at the edges.
  */
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
-import { HOLIDAYS } from "./holidays";
+import { isRestHoliday } from "./holidays";
 
 export const DEFAULT_TZ = "Asia/Colombo";
 
@@ -34,7 +34,7 @@ export function weekday(date: string): number {
 export function nextWorkingDay(date: string, workingDays: number[]): string {
   if (workingDays.length === 0) return addDays(date, 1);
   let next = addDays(date, 1);
-  for (let i = 0; i < 14 && (!workingDays.includes(weekday(next)) || HOLIDAYS[next]); i++) next = addDays(next, 1);
+  for (let i = 0; i < 14 && (!workingDays.includes(weekday(next)) || isRestHoliday(next)); i++) next = addDays(next, 1);
   return next;
 }
 

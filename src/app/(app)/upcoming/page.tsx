@@ -9,7 +9,7 @@ import { useUI } from "@/components/workspace-ui";
 import { isOpen } from "@/lib/constants";
 import { addDays, formatDate, nextWorkingDay, weekRange } from "@/lib/dates";
 import { useTasks } from "@/lib/data";
-import { dayOff } from "@/lib/holidays";
+import { dayInfo } from "@/lib/holidays";
 import type { TaskRow } from "@/lib/types";
 
 export default function UpcomingPage() {
@@ -25,8 +25,8 @@ export default function UpcomingPage() {
   const next = nextWorkingDay(today, workspace.working_days);
   const weekEnd = weekRange(today, workspace.week_start).end;
   const off = (date: string) => {
-    const leave = dayOff(date, workspace.working_days);
-    return leave ? ` · ${leave.label}` : "";
+    const info = dayInfo(date, workspace.working_days);
+    return info ? ` · ${info.label}${info.leave ? " (rest day)" : ""}` : "";
   };
   const dated = (test: (d: string) => boolean) =>
     sortByPriority(open.filter((t) => t.schedule_date && test(t.schedule_date))).sort((a, b) => a.schedule_date!.localeCompare(b.schedule_date!));

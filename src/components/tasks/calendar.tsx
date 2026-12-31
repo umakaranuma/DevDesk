@@ -4,10 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { addDays, addMonths, calendarDay, completionInstant, doneOnWrongDay, formatDate, localDateOf, monthRange, weekRange } from "@/lib/dates";
 import { useDbUpdateNeeded, useWrite } from "@/lib/data";
-import { dayOff } from "@/lib/holidays";
+import { dayInfo } from "@/lib/holidays";
 import { supabase } from "@/lib/supabase/client";
 import type { TaskRow } from "@/lib/types";
-import { MonthHolidays } from "../day-picker";
+import { DAY_ICON, MonthHolidays } from "../day-picker";
 import { useSession } from "../session";
 import { Button, Card, cx } from "../ui/kit";
 import { useUI } from "../workspace-ui";
@@ -91,7 +91,7 @@ export function TaskCalendar({ tasks }: { tasks: TaskRow[] }) {
         </div>
       </div>
       <div className="scrollbar-thin overflow-x-auto">
-        <div className="grid min-w-[720px] grid-cols-7 border-t border-line">
+        <div className="grid min-w-[640px] grid-cols-7 border-t border-line">
           {days.slice(0, 7).map((d) => (
             <div key={d} className="border-b border-line px-2 py-1.5 text-xs font-semibold uppercase text-subtle">{formatDate(d, { weekday: "short" })}</div>
           ))}
@@ -99,11 +99,13 @@ export function TaskCalendar({ tasks }: { tasks: TaskRow[] }) {
             const scheduled = tasks.filter((t) => calendarDay(t, tz) === day);
             const due = tasks.filter((t) => t.due_date === day && t.schedule_date !== day && t.status !== "completed");
             const outside = day < month.start || day > month.end;
-            const off = dayOff(day, workspace.working_days);
+            const info = dayInfo(day, workspace.working_days);
+            const Icon = info && DAY_ICON[info.kind];
+            const holiday = info?.kind === "mercantile" || info?.kind === "poya";
             return (
-              <div key={day} className={cx("group min-h-28 border-b border-r border-line p-1.5", off?.holiday ? "bg-danger-soft/40" : (outside || off) && "bg-canvas", outside && "opacity-50")}>
+              <div key={day} className={cx("group flex min-h-28 flex-col border-b border-r border-line p-1.5", holiday ? "bg-rest-soft" : info?.leave ? "bg-rest-soft/45" : outside && "bg-canvas", outside && "opacity-50")}>
                 <div className="flex items-center justify-between">
-                  <span className={cx("grid size-6 place-items-center rounded-full text-xs font-semibold", day === today ? "bg-primary text-on-primary" : off ? "text-danger" : "text-muted")}>
+                  <span className={cx("grid size-6 place-items-center rounded-full text-xs font-semibold", day === today ? "bg-primary text-on-primary" : info?.leave ? "text-rest" : "text-muted")}>
                     {Number(day.slice(8))}
                   </span>
                   <button
@@ -115,7 +117,12 @@ export function TaskCalendar({ tasks }: { tasks: TaskRow[] }) {
                     <Plus className="size-3.5" />
                   </button>
                 </div>
-                {off && <p className={cx("truncate px-1 text-[11px] font-semibold", off.holiday ? "text-danger" : "text-subtle")} title={off.label}>{off.label}</p>}
+                {info && Icon && (
+                  <p className={cx("flex items-center gap-1 px-1 text-[11px] font-semibold", info.leave ? "text-rest" : "text-info")} title={info.leave ? `${info.label} · rest day` : `${info.label} · public holiday, working day`}>
+                    <Icon className="size-3 shrink-0" aria-hidden />
+                    <span className="truncate">{info.label}</span>
+                  </p>
+                )}
                 <div className="mt-1 space-y-1">
                   {(expanded === day ? scheduled : scheduled.slice(0, 4)).map((t) => (
                     <button
@@ -139,6 +146,12 @@ export function TaskCalendar({ tasks }: { tasks: TaskRow[] }) {
                     </button>
                   )}
                 </div>
+                {holiday && !outside && !scheduled.length && !due.length && Icon && (
+                  <div className="flex flex-1 flex-col items-center justify-center pb-2 text-rest">
+                    <Icon className="size-6 opacity-70" aria-hidden />
+                    <span className="mt-1 text-[11px] font-medium">Take a rest</span>
+                  </div>
+                )}
               </div>
             );
           })}

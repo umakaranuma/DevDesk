@@ -10,7 +10,7 @@ import {
   useDocuments, useGrants, useMembers, useModules, useMyProjects, useNotes, useRunningTimer, useSubtasks,
   useTask, useTaskActivity, useTaskDocuments, useTaskTime, useWrite, useRefresh,
 } from "@/lib/data";
-import { dayOff } from "@/lib/holidays";
+import { dayInfo } from "@/lib/holidays";
 import { supabase } from "@/lib/supabase/client";
 import type { TaskRow } from "@/lib/types";
 import { useSession } from "../session";
@@ -188,7 +188,7 @@ function TaskDetail({ task }: { task: TaskRow }) {
     (m) => m.status === "active" && grants.data?.some((g) => g.project_id === form.project_id && g.user_id === m.user_id),
   );
   const projectModules = (modules.data ?? []).filter((m) => m.project_id === form.project_id);
-  const leave = form.schedule_date ? dayOff(form.schedule_date, workspace.working_days) : null;
+  const special = form.schedule_date ? dayInfo(form.schedule_date, workspace.working_days) : null;
 
   return (
     <>
@@ -212,7 +212,7 @@ function TaskDetail({ task }: { task: TaskRow }) {
             className="resize-none !border-transparent !bg-transparent !px-0 !text-xl !font-semibold !leading-snug !shadow-none focus:!border-line focus:!px-3"
           />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Scheduled" hint={leave ? `${leave.label} · leave day` : undefined}><Input type="date" value={form.schedule_date} onChange={set("schedule_date")} /></Field>
+            <Field label="Scheduled" hint={special ? `${special.label} · ${special.leave ? "rest day" : "public holiday"}` : undefined}><Input type="date" value={form.schedule_date} onChange={set("schedule_date")} /></Field>
             <Field label="Due date"><Input type="date" value={form.due_date} onChange={set("due_date")} /></Field>
             <Field label="Priority">
               <Select value={form.priority} onChange={set("priority")}>

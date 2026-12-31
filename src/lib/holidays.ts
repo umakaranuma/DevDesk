@@ -60,16 +60,38 @@ export const HOLIDAYS: Record<string, string> = {
   "2027-12-25": "Christmas",
 };
 
+/**
+ * The statutory mercantile holidays: eight a year. 2026 from lankantax.com and induwara.lk; 2027 from
+ * wincore.lk, citing the Central Bank list.
+ */
+export const MERCANTILE = new Set([
+  "2026-01-15", "2026-02-04", "2026-04-13", "2026-04-14", "2026-05-01", "2026-05-02", "2026-08-26", "2026-12-25",
+  "2027-01-15", "2027-02-04", "2027-04-13", "2027-04-14", "2027-05-01", "2027-05-20", "2027-08-15", "2027-12-25",
+]);
+
 export const hasHolidaysFor = (date: string) => Object.keys(HOLIDAYS).some((d) => d.startsWith(date.slice(0, 4)));
 
+/** "public" is a bank or public holiday that shop and office staff work on. */
+export type DayKind = "mercantile" | "poya" | "weekend" | "public";
+
+export interface DayInfo {
+  kind: DayKind;
+  label: string;
+  /** A rest day: a mercantile holiday, a Poya day or a day outside the working week. */
+  leave: boolean;
+}
+
+/** Shop and office staff are off on mercantile holidays and on every Full Moon Poya day. */
+export const isRestHoliday = (date: string) => MERCANTILE.has(date) || !!HOLIDAYS[date]?.includes("Poya");
+
 /**
- * Why a date is a leave day, or null for a working day. Only a label: nothing is ever blocked,
- * work can be planned and recorded on any date.
+ * What is special about a date, or null for an ordinary working day. Only a label: nothing is ever
+ * blocked, work can be planned and recorded on any date.
  */
-export function dayOff(date: string, workingDays: number[]): { label: string; holiday: boolean } | null {
+export function dayInfo(date: string, workingDays: number[]): DayInfo | null {
   const holiday = HOLIDAYS[date];
-  if (holiday) return { label: holiday, holiday: true };
+  if (isRestHoliday(date)) return { kind: MERCANTILE.has(date) ? "mercantile" : "poya", label: holiday, leave: true };
   const day = new Date(`${date}T12:00:00Z`).getUTCDay();
-  if (workingDays.includes(day)) return null;
-  return { label: day === 0 ? "Sunday" : "Day off", holiday: false };
+  if (!workingDays.includes(day)) return { kind: "weekend", label: holiday ?? (day === 0 ? "Sunday" : "Day off"), leave: true };
+  return holiday ? { kind: "public", label: holiday, leave: false } : null;
 }

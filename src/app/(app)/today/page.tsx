@@ -5,7 +5,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { DayPicker, LeaveBadge } from "@/components/day-picker";
+import { DayPicker, LeaveBadge, RestDayCard } from "@/components/day-picker";
 import { NoteComposer, NoteItem, sortNotes } from "@/components/notes";
 import { useSession } from "@/components/session";
 import { PriorityBadge, sortByPriority, TaskRowItem } from "@/components/tasks/task-bits";
@@ -153,6 +153,8 @@ export default function TodayPage() {
           </p>
         </div>
       </div>
+
+      <RestDayCard date={date} />
 
       {past && (
         <p className="mb-4 rounded-xl bg-info-soft px-4 py-2.5 text-sm text-info">

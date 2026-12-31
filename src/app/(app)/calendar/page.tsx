@@ -12,7 +12,7 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Your work by day, with Sundays and Sri Lankan holidays marked."
+        subtitle="Your work by day. Purple days are for rest: Sundays, days off, Poya and mercantile holidays."
         actions={<Button variant="primary" onClick={() => openQuickAdd()}><Plus className="size-4" /> New task</Button>}
       />
       <Loadable queries={[tasks]}>

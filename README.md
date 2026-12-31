@@ -120,7 +120,7 @@ it does not replace a trial on the real project.
 
 ## Holidays and leave days
 
-Calendars mark Sri Lankan public holidays and the non-working days set in Settings. They are labels only; work can be added on any date. The holiday dates for 2026 and 2027 are listed in `src/lib/holidays.ts`. Add each new year's gazetted list there.
+Calendars mark rest days (mercantile holidays, Poya days and the non-working days set in Settings) and, separately, the other public holidays, which count as working days. They are labels only; work can be added on any date. The dates for 2026 and 2027 are in `src/lib/holidays.ts` (`HOLIDAYS` and `MERCANTILE`). Add each new year's gazetted list there.
 
 ## Changing the database
 
